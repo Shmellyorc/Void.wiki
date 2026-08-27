@@ -17,6 +17,7 @@
 
 ## Advanced
 - [Asset Packer](Asset-Packer)
+- [CLI Tool](CLI-Tool)
 - [Save System](Save-System)
 - [Pathfinding](Pathfinding)
 - [Extensibility](Extensibility)
