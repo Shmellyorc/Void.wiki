@@ -2,6 +2,8 @@
 
 Welcome to the Void Engine documentation.
 
+### The wiki is about 90% complete, still under construction, but most of the core systems are documented.
+
 Void is a modular, extensible 2D game framework for .NET.
 
 ## Quick Links
