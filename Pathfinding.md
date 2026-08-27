@@ -26,6 +26,58 @@ pathfinder.AddPoint(3, new Vect2(0, 10));
 
 Each node has an ID and a position in world space.
 
+## Node IDs from Map Positions
+
+When building a pathfinding graph for a tile-based map, you need to convert tile positions to node IDs. Use MapHelper.To1D to convert a Vect2 position to a 1D index:
+
+```
+int nodeId = MapHelper.To1D(location, mapWidth);
+```
+
+Add nodes in a loop:
+
+```
+for (int y = 0; y < mapHeight; y++)
+{
+    for (int x = 0; x < mapWidth; x++)
+    {
+        var location = new Vect2(x, y);
+        int nodeId = MapHelper.To1D(location, mapWidth);
+        pathfinder.AddPoint(nodeId, MapHelper.MapToWorld(location, tileSize));
+    }
+}
+```
+
+Connect adjacent tiles:
+
+```
+for (int y = 0; y < mapHeight; y++)
+{
+    for (int x = 0; x < mapWidth; x++)
+    {
+        var current = new Vect2(x, y);
+        int currentId = MapHelper.To1D(current, mapWidth);
+
+        // Check neighbors (right, down)
+        if (x + 1 < mapWidth)
+        {
+            var right = new Vect2(x + 1, y);
+            int rightId = MapHelper.To1D(right, mapWidth);
+            pathfinder.ConnectPoints(currentId, rightId);
+        }
+
+        if (y + 1 < mapHeight)
+        {
+            var down = new Vect2(x, y + 1);
+            int downId = MapHelper.To1D(down, mapWidth);
+            pathfinder.ConnectPoints(currentId, downId);
+        }
+    }
+}
+```
+
+This approach keeps your pathfinding graph aligned with your tile map without manual ID management.
+
 ## Connecting Nodes
 Connect points to form paths:
 ```
