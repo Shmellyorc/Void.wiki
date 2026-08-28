@@ -100,10 +100,10 @@ The returned path is a list of node IDs from start to end.
 
 ## Heuristics
 The algorithm uses a heuristic to guide the search. Different heuristics work better for different movement types:
-**Manhattan**: |dx| + |dy|. Best for 4-directional movement where diagonal movement is not allowed.
-**Euclidean**: sqrt(dx² + dy²). Best for free movement in any direction.
-**Octile**: max(dx,dy) + (sqrt(2)-1) × min(dx,dy). Best for 8-directional movement with diagonal costs.
-**Chebyshev**: max(dx,dy). Best for 8-directional movement where diagonal costs are equal to straight costs.
+- **Manhattan**: |dx| + |dy|. Best for 4-directional movement where diagonal movement is not allowed.
+- **Euclidean**: sqrt(dx² + dy²). Best for free movement in any direction.
+- **Octile**: max(dx,dy) + (sqrt(2)-1) × min(dx,dy). Best for 8-directional movement with diagonal costs.
+- **Chebyshev**: max(dx,dy). Best for 8-directional movement where diagonal costs are equal to straight costs.
 
 Set the heuristic:
 ```
