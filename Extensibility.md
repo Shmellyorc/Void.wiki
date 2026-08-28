@@ -5,10 +5,10 @@ Void was built to be extended, not just used. Every major system exposes interfa
 **Extend, don't modify.**
 
 You should never have to modify Void's internal code to make it do what you want. This matters for several reasons:
-- Upgrades are safe: You can update Void without losing your customizations
-- Your code stays clean: Your game logic stays separate from engine code
-- Collaboration is easier: Multiple developers can extend different systems independently
-- Debugging is simpler: Engine bugs can be reported without your custom code getting in the way
+- **Upgrades are safe**: You can update Void without losing your customizations
+- **Your code stays clean**: Your game logic stays separate from engine code
+- **Collaboration is easier**: Multiple developers can extend different systems independently
+- **Debugging is simpler**: Engine bugs can be reported without your custom code getting in the way
 
 ## What You Can Extend
 Every major system in Void exposes an extension point:
