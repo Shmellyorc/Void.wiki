@@ -53,7 +53,15 @@ dotnet add package Void.Engine
 
 ## Who is it for?
 
-Game developers using .NET who want a lightweight, extensible foundation without fighting an engine or rebuilding solved problems.
+Void is for developers who want a lightweight, extensible foundation without the bloat of monolithic engines.
+
+| Who | Why Void |
+|-----|----------|
+| **Indie developers** | A lightweight foundation that gives you the essentials without rebuilding everything from scratch |
+| **Small teams** | Asset protection built in so your work stays yours |
+| **Anyone tired of fighting their engine** | Void gets out of your way. You build your game your way |
+| **AAA studios** | A low-level, customizable framework without the bloat of monolithic engines |
+| **Mod developers** | Mount-based virtual file system makes modding straightforward |
 
 ---
 
