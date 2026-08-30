@@ -13,7 +13,8 @@ In your OnDraw method:
 ```
 _batcher.Begin(SortMode.BackToFront);
 _batcher.Draw(texture, new Vect2(100, 100), Color.White);
-_batcher.Draw(texture, new Rect2(200, 200, 64, 64), Color.Red, 0.5f, new Vect2(2, 2), new Vect2(32, 32), TextureEffects.None, 0.5f);
+_batcher.Draw(texture, new Rect2(200, 200, 64, 64), Color.Red, 0.5f, 
+    new Vect2(2, 2), new Vect2(32, 32), TextureEffects.None, 0.5f);
 _batcher.End();
 ```
 
