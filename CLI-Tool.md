@@ -12,6 +12,23 @@ Or run it from the source:
 dotnet run --project Void.Packer.CLI -- build -c Content/ -o Packs/
 ```
 
+## Auto Key Detection
+All commands that read packs (extract, verify, list, update) automatically detect the key file. If you have `GameAssets.pack`, the tool looks for `GameAssets.key` in the same directory. You only need to specify `--key` if the key is in a different location.
+
+## Error Output
+All commands show user-friendly error messages instead of raw exceptions:
+
+```
+❌ Error: Invalid encryption key.
+❌ Error: Pack was created with a newer version.
+❌ Error: Pack file not found.
+```
+
+This makes the CLI tool approachable for non-programmers (artists, level designers) who might run pack commands.
+
+## Exit Codes
+All commands return `0` on success and `1` on failure. This makes them suitable for CI/CD pipelines and build scripts.
+
 ## Why Updates Are Fast
 
 The update operation is fast because it only processes files that have changed. It reads the header to understand the pack structure, streams the existing data to the new pack without loading it into memory, and only rewrites the parts that need to change. For a 2GB pack with one changed file, the update takes seconds instead of the 10-20 minutes it would take to rebuild the entire pack.
@@ -21,6 +38,8 @@ Creates a new pack from your content directory.
 ```
 void-packer build -c Content/ -o Packs/ -n GameAssets
 ```
+
+The build command shows live progress with current file, completion count, and time remaining for large operations.
 
 **Options**
 | Option | Short | Description | Default |
@@ -34,6 +53,10 @@ void-packer build -c Content/ -o Packs/ -n GameAssets
 | --compress | | Compression algorithm: None, Deflate, Brotli | Deflate |
 | --adaptive | | Use adaptive compression | true |
 | --compression-level | | Compression level (1-9) | 6 |
+| --max-files | | Maximum files per pack | 65535 |
+| --chunk-size | | Chunk size in KB for chunked encryption (0 = solid) | 1024 |
+| --case-sensitive | | Case sensitive virtual paths | false |
+| --verbose | -v | Verbose output | false |
 
 **Include Patterns**
 Include patterns use glob matching:
@@ -51,6 +74,18 @@ Exclude patterns work the same way but remove files from the include list:
 ```
 void-packer build -c Content/ -o Packs/ -e "**/*.ase*, **/Fonts/FontDialog.png"
 ```
+
+**Chunk Size**
+Chunk size controls how the data section is encrypted:
+
+| Value | Behavior |
+|-------|----------|
+| 0 | Solid encryption (entire data section as one blob) |
+| 1024 (default) | 1MB chunks - only needed chunks decrypted on read |
+| 2048 | 2MB chunks - fewer chunks, more decrypted per read |
+| 512 | 512KB chunks - more chunks, less decrypted per read |
+
+Small packs (smaller than the chunk size) automatically use solid encryption regardless of this setting.
 
 ## Update Command
 Updates an existing pack by adding or removing files. Fast incremental updates take seconds, not minutes.
@@ -74,6 +109,8 @@ Extracts all files from a pack.
 ```
 void-packer extract --pack GameAssets.pack --output Extracted/
 ```
+
+The extract command shows live progress with current file, completion count, and total size extracted.
 
 **Options**
 | Option | Short | Description | Default |
@@ -116,4 +153,3 @@ Detailed output shows the virtual path, uncompressed size, compressed size, comp
 ---
 
 [Back to Home](Home)
-```
