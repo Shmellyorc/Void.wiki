@@ -29,6 +29,15 @@ This makes the CLI tool approachable for non-programmers (artists, level designe
 ## Exit Codes
 All commands return `0` on success and `1` on failure. This makes them suitable for CI/CD pipelines and build scripts.
 
+## Common Options
+These options are available on all commands:
+
+| Option | Short | Description | Default |
+|--------|-------|-------------|---------|
+| --verbose | -v | Verbose output with detailed error information | false |
+| --no-wait | | Don't wait for key press after completion | false |
+| --no-color | | Disable colored output | false |
+
 ## Why Updates Are Fast
 
 The update operation is fast because it only processes files that have changed. It reads the header to understand the pack structure, streams the existing data to the new pack without loading it into memory, and only rewrites the parts that need to change. For a 2GB pack with one changed file, the update takes seconds instead of the 10-20 minutes it would take to rebuild the entire pack.
@@ -56,7 +65,6 @@ The build command shows live progress with current file, completion count, and t
 | --max-files | | Maximum files per pack | 65535 |
 | --chunk-size | | Chunk size in KB for chunked encryption (0 = solid) | 1024 |
 | --case-sensitive | | Case sensitive virtual paths | false |
-| --verbose | -v | Verbose output | false |
 
 **Include Patterns**
 Include patterns use glob matching:
