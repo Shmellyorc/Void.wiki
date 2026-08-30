@@ -26,6 +26,7 @@
 ## Modding & Discovery
 - [Mod Support](Mod-Support)
 - [Discoverable System](Discoverable-System)
+- [Instance Helper](Instance-Helper)
 
 ## Reference
 - [API Reference](API-Reference)
