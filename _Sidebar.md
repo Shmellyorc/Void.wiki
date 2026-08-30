@@ -23,6 +23,10 @@
 - [Extensibility](Extensibility)
 - [Beacon Event System](Beacon-Event-System)
 
+## Modding & Discovery
+- [Mod Support](Mod-Support)
+- [Discoverable System](Discoverable-System)
+
 ## Reference
 - [API Reference](API-Reference)
 - [Demos](Demos)
