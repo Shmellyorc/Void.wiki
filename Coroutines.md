@@ -1,4 +1,3 @@
-# Coroutines
 Coroutines let you write sequential code that happens over time. Instead of using complex state machines or timers, you write code that looks like it's running in order, but can pause and resume.
 
 ## Basic Usage
