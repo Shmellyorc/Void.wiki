@@ -1,5 +1,3 @@
-# Atlas Manager
-
 The Atlas Manager is a texture atlasing system that automatically packs textures into larger texture pages to reduce draw calls and improve rendering performance. It handles page allocation, texture packing, LRU eviction, and fragmentation management.
 
 ---
