@@ -1,5 +1,3 @@
-# Instance Helper
-
 The Instance Helper provides reflection-based object creation and type discovery across all game assemblies. It works alongside the Discoverable System to create instances of discovered types at runtime.
 
 ---
