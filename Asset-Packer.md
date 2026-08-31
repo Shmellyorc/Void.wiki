@@ -1,5 +1,3 @@
-# Asset Packer
-
 Void's asset packer protects your work. When you release a game, your assets are your intellectual property. Within days of release, someone will extract your art, music, and levels and upload them to asset stores for profit or use them in their own games. Void prevents this.
 
 ## The Problem
