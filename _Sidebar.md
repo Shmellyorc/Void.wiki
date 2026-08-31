@@ -9,6 +9,7 @@
 - [Game Class](Game-Class)
 - [Asset Management](Asset-Management)
 - [Rendering](Rendering)
+- [Atlas Manager](Atlas-Manager)
 - [Input](Input)
 - [Audio](Audio)
 - [Coroutines](Coroutines)
