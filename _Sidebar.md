@@ -14,6 +14,13 @@
 - [Coroutines](Coroutines)
 - [Logging](Logging)
 - [Math Library](Math-Library)
+  - [Vect2](Vect2)
+  - [Vect3](Vect3)
+  - [Vect4](Vect4)
+  - [Rect2](Rect2)
+  - [Color](Color)
+  - [Easing](Easing)
+  - [FastRandom](FastRandom)
 
 ## Advanced
 - [Asset Packer](Asset-Packer)
