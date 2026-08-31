@@ -1,5 +1,3 @@
-# MapHelper
-
 `MapHelper` provides utility methods for tile-based game development, including coordinate conversion, spatial queries, and pathfinding helpers.
 
 ---
