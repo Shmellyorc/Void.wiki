@@ -1,5 +1,3 @@
-# AlignHelpers
-
 `AlignHelpers` provides a comprehensive set of alignment and distribution utilities for UI layout. It supports horizontal and vertical alignment, stretching, padding, offset, and even distribution of multiple elements within containers or the viewport.
 
 ---
