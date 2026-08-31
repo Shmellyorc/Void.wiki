@@ -1,4 +1,3 @@
-# CLI Tool
 Void includes a command-line tool for creating, updating, and managing asset packs. The tool is used during development, not by players.
 
 ## Installation
