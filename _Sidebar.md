@@ -14,6 +14,7 @@
 - [Coroutines](Coroutines)
 - [Logging](Logging)
 - [Math Library](Math-Library)
+  - [MathHelper](MathHelper)
   - [Vect2](Vect2)
   - [Vect3](Vect3)
   - [Vect4](Vect4)
@@ -34,6 +35,15 @@
 - [Mod Support](Mod-Support)
 - [Discoverable System](Discoverable-System)
 - [Instance Helper](Instance-Helper)
+
+## Helpers
+- [FileHelper](FileHelper)
+- [HashHelper](HashHelper)
+- [JsonHelper](JsonHelper)
+- [MapHelper](MapHelper)
+- [TextHelper](TextHelper)
+- [SoundHelper](SoundHelper)
+- [AlignHelpers](AlignHelpers)
 
 ## Reference
 - [API Reference](API-Reference)
