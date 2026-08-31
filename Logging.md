@@ -1,4 +1,3 @@
-# Logging
 Void's logging system provides asynchronous, thread-safe logging with multiple output destinations. It runs on a background thread so logging never blocks your game loop.
 
 ## Basic Usage
