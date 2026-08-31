@@ -1,7 +1,6 @@
+# FlappyBird
 <p align="center">
-  <img src="Images/FlappyBirb.png" alt="Flappy Bird Example">
-  <br>
-  <strong>FlappyBirb</strong>
+  <img src="https://github.com/Shmellyorc/Void/blob/master/Images/FlappyBirb.png" alt="Flappy Bird Example" width=300>
 </p>
 
 A classic Flappy Bird clone built with Void Engine. Control a bird by tapping or clicking to flap through gaps in pipes. The game demonstrates core Void Engine features including sprite rendering, input handling, scene management, and collision detection.
@@ -26,6 +25,9 @@ A classic Flappy Bird clone built with Void Engine. Control a bird by tapping or
 ---
 
 ## Scavengers
+<p align="center">
+  <img src="https://github.com/Shmellyorc/Void/blob/master/Images/Scavengers.png" alt="Scavengers Example" width=500>
+</p>
 
 A top-down survival game where you control a character collecting food while avoiding enemies. Each move consumes food, and enemies attack when adjacent. The game demonstrates advanced Void Engine features including pathfinding, entity management, LDtk level loading, and audio systems.
 
