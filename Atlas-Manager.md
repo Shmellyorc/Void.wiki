@@ -19,7 +19,7 @@ The Atlas Manager handles all of this automatically. You don't need to think abo
 
 ## Integration with SpriteBatcher
 
-The `SpriteBatcher` uses the Atlas Manager by default. When you call any of the standard `Draw` methods, the batcher automatically attempts to pack your texture into the atlas.
+The `SpriteBatcher` uses the Atlas Manager by default. When you call any of the standard `Draw` or `DrawText` methods, the batcher automatically attempts to pack your texture into the atlas.
 
 ```csharp
 // This automatically uses the atlas
