@@ -3,7 +3,7 @@ Void's logging system provides asynchronous, thread-safe logging with multiple o
 
 ## Basic Usage
 Get the logger instance and start logging:
-```
+```csharp
 var logger = Logger.Instance;
 
 logger.Info("Game started");
@@ -19,13 +19,13 @@ logger.Error("Failed to load texture", exception);
 - **Fatal**: Unrecoverable failures that may cause termination
 
 Messages below the minimum level are discarded. Set the minimum level:
-```
+```csharp
 logger.SetLevel(LogLevel.Info);  // Debug messages will be ignored
 ```
 
 ## Categories
 Categories help organize logs by subsystem. Use the WithCategory methods:
-```
+```csharp
 logger.InfoWithCategory("Network", "Connected to server");
 logger.WarningWithCategory("Audio", "Failed to load sound");
 logger.ErrorWithCategory("Graphics", exception, "Shader compilation failed");
@@ -35,7 +35,7 @@ logger.ErrorWithCategory("Graphics", exception, "Shader compilation failed");
 Sinks are destinations where log messages are written. Console and File sinks are automatically added at startup based on your GameSettings. You don't need to add them manually.
 
 To add additional custom sinks:
-```
+```csharp
 Logger.Instance.AddSink(new DatabaseSink());
 ```
 
@@ -75,13 +75,13 @@ The logging system is designed for high performance:
 
 **Flushing**
 Fatal messages automatically flush the queue to ensure critical errors are written immediately. You can also manually flush:
-```
+```csharp
 Logger.Instance.Flush();
 ```
 
 ## Custom Sinks
 Create custom sinks by implementing ILogSink:
-```
+```csharp
 public class DatabaseSink : ILogSink
 {
     public void Write(LogEntry entry)
@@ -94,13 +94,13 @@ public class DatabaseSink : ILogSink
 ```
 
 Add it to the logger:
-```
+```csharp
 Logger.Instance.AddSink(new DatabaseSink());
 ```
 
 ## GameSettings
 Configure logging through GameSettings:
-```
+```csharp
 GameSettings.Instance
     .SetLogMinLevel(LogLevel.Info)
     .SetLogMaxFileSizeMB(10)
@@ -110,7 +110,7 @@ GameSettings.Instance
 The minimum log level filters messages below the specified level. The maximum file size and file count control the FileSink's behavior.
 
 ## Example: Complete Setup
-```
+```csharp
 var settings = GameSettings.Instance
     .SetAppCompany("MyStudio")
     .SetAppName("MyGame")
