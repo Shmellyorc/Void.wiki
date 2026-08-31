@@ -33,7 +33,6 @@
 ## Modding & Discovery
 - [Mod Support](Mod-Support)
 - [Discoverable System](Discoverable-System)
-- [Instance Helper](Instance-Helper)
 
 ## Helpers
 - [MathHelper](MathHelper)
@@ -44,6 +43,7 @@
 - [TextHelper](TextHelper)
 - [SoundHelper](SoundHelper)
 - [AlignHelpers](AlignHelpers)
+- [Instance Helper](Instance-Helper)
 
 ## Extensions
 - [Enum Extensions](Enum-Extensions)
