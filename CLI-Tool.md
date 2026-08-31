@@ -3,12 +3,12 @@ Void includes a command-line tool for creating, updating, and managing asset pac
 
 ## Installation
 Install the CLI tool as a .NET global tool:
-```
+```csharp
 dotnet tool install --global Void.Packer.CLI
 ```
 
 Or run it from the source:
-```
+```csharp
 dotnet run --project Void.Packer.CLI -- build -c Content/ -o Packs/
 ```
 
@@ -18,7 +18,7 @@ All commands that read packs (extract, verify, list, update) automatically detec
 ## Error Output
 All commands show user-friendly error messages instead of raw exceptions:
 
-```
+```csharp
 ❌ Error: Invalid encryption key.
 ❌ Error: Pack was created with a newer version.
 ❌ Error: Pack file not found.
@@ -44,7 +44,7 @@ The update operation is fast because it only processes files that have changed. 
 
 ## Build Command
 Creates a new pack from your content directory.
-```
+```csharp
 void-packer build -c Content/ -o Packs/ -n GameAssets
 ```
 
@@ -79,7 +79,7 @@ Include patterns use glob matching:
 
 **Exclude Patterns**
 Exclude patterns work the same way but remove files from the include list:
-```
+```csharp
 void-packer build -c Content/ -o Packs/ -e "**/*.ase*, **/Fonts/FontDialog.png"
 ```
 
@@ -97,7 +97,7 @@ Small packs (smaller than the chunk size) automatically use solid encryption reg
 
 ## Update Command
 Updates an existing pack by adding or removing files. Fast incremental updates take seconds, not minutes.
-```
+```csharp
 void-packer update --pack GameAssets.pack --add Content/newfile.png --remove old/texture.png
 ```
 
@@ -114,7 +114,7 @@ The key is auto-detected if a .key file exists with the same name as the pack.
 
 ## Extract Command
 Extracts all files from a pack.
-```
+```csharp
 void-packer extract --pack GameAssets.pack --output Extracted/
 ```
 
@@ -131,7 +131,7 @@ The key is auto-detected if a .key file exists with the same name as the pack.
 
 ## Verify Command
 Verifies the integrity of a pack by checking CRC32 checksums for every file.
-```
+```csharp
 void-packer verify --pack GameAssets.pack
 ```
 
@@ -145,7 +145,7 @@ Verification reads the header, decrypts it, then for each file, reads the data, 
 
 ## List Command
 Lists all files in a pack.
-```
+```csharp
 void-packer list --pack GameAssets.pack --detailed
 ```
 
