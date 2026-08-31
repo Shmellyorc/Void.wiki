@@ -23,7 +23,7 @@ The save system is designed to be secure and reliable:
 ## Creating a Save System
 Define your save data class:
 
-```
+```csharp
 public class PlayerSaveData
 {
     public string Name { get; set; }
@@ -34,7 +34,7 @@ public class PlayerSaveData
 ```
 
 Create a save system that inherits from ContentTypeWriterReader<T>:
-```
+```csharp
 public class PlayerSaveSystem : ContentTypeWriterReader<PlayerSaveData>
 {
     protected override void Write(PlayerSaveData data, ContentWriter writer)
@@ -60,7 +60,7 @@ public class PlayerSaveSystem : ContentTypeWriterReader<PlayerSaveData>
 
 ## Saving and Loading
 Save data to a file:
-```
+```csharp
 var saveSystem = new PlayerSaveSystem("my-secret-key");
 
 if (saveSystem.TrySave("player.sav", playerData, out var error))
@@ -74,7 +74,7 @@ else
 ```
 
 Load data from a file:
-```
+```csharp
 if (saveSystem.TryLoad("player.sav", out var loadedData, out error))
 {
     Console.WriteLine($"Loaded {loadedData.Name} at level {loadedData.Level}");
@@ -83,7 +83,7 @@ if (saveSystem.TryLoad("player.sav", out var loadedData, out error))
 
 ## Encryption
 The save system uses AES-GCM 256-bit encryption. Provide a key string to encrypt your saves:
-```
+```csharp
 var saveSystem = new PlayerSaveSystem("my-secret-key");
 ```
 
@@ -95,7 +95,7 @@ The key is derived using PBKDF2 with 1000 iterations and SHA-256.
 The save system automatically tracks what data you write and in what order. When loading, it verifies that you read values in the same order and with the correct types.
 
 Write order:
-```
+```csharp
 writer.Write(data.Name);            // String
 writer.Write(data.Level);           // Int32
 writer.Write(data.Position);        // Vect2
@@ -105,7 +105,7 @@ writer.WriteObject(data.Inventory); // Object
 Manifest: [String, Int32, Vect2, Object]
 
 If you try to read in the wrong order, the system throws an error:
-```
+```csharp
 reader.ReadString();             // Matches manifest[0] (String)
 reader.ReadInt32();              // Matches manifest[1] (Int32)
 reader.ReadVect2();              // Matches manifest[2] (Vect2)
@@ -122,7 +122,7 @@ If the game crashes mid-save, the temporary file is discarded and your original 
 ## Error Handling
 The Try pattern provides detailed error codes:
 
-```
+```csharp
 if (saveSystem.TrySave("player.sav", data, out var error))
 {
     // Success
@@ -159,7 +159,7 @@ The save system supports these types automatically:
 
 ## Game Versioning
 Each save file stores the game version hash. When loading, the system checks if the save version matches the current game version:
-```
+```csharp
 public string AppVersionHash => $"{HashHelper.Cache64(AppVersion):X8}";
 ```
 
