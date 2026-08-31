@@ -1,5 +1,3 @@
-# FastRandom
-
 `FastRandom` is a high-performance, thread-safe random number generator using the Xorshift128 algorithm. It is significantly faster than `System.Random` and provides per-thread instances to avoid contention in multi-threaded scenarios.
 
 ---
