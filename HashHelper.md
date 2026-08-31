@@ -1,5 +1,3 @@
-# HashHelper
-
 `HashHelper` provides high-performance FNV-1a hashing utilities with caching support for both 32-bit and 64-bit hash values.
 
 ---
