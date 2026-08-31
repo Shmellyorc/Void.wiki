@@ -1,3 +1,5 @@
+# Atlas Manager
+
 The Atlas Manager is a texture atlasing system that automatically packs textures into larger texture pages to reduce draw calls and improve rendering performance. It handles page allocation, texture packing, LRU eviction, and fragmentation management.
 
 ---
@@ -17,6 +19,84 @@ The Atlas Manager handles all of this automatically. You don't need to think abo
 
 ---
 
+## Integration with SpriteBatcher
+
+The `SpriteBatcher` uses the Atlas Manager by default. When you call any of the standard `Draw` methods, the batcher automatically attempts to pack your texture into the atlas.
+
+```csharp
+// This automatically uses the atlas
+batcher.Draw(texture, position, Color.White);
+batcher.Draw(texture, dstRect, srcRect, Color.White);
+batcher.Draw(texture, position, srcRect, Color.White, rotation, scale, origin, effects, depth);
+```
+
+**What happens behind the scenes:**
+1. The batcher calls `AtlasManager.TryPack()` with your texture and source rectangle
+2. If the texture is successfully packed, it uses the atlas texture and packed rectangle
+3. If the texture cannot be packed, it falls back to using the original texture directly
+4. This all happens transparently. You don't need to change your code.
+
+This means you can write your rendering code without thinking about atlasing. The engine handles it for you.
+
+---
+
+## When to Bypass the Atlas
+
+There are cases where you should bypass the atlas and use `DrawBypassAtlas` instead of the standard `Draw` methods.
+
+### Created Textures
+
+When you create textures programmatically, they are not managed by the asset system and can fill up the atlas very quickly.
+
+```csharp
+// Create a texture at runtime
+var dynamicTexture = new Texture(new Vect2(256, 256), Color.Red);
+var renderTargetTexture = new Texture(renderTexture);
+
+// These textures will rapidly fill the atlas if using standard Draw
+// Always use DrawBypassAtlas for created textures
+batcher.DrawBypassAtlas(dynamicTexture, position, Color.White);
+```
+
+### Render Targets
+
+Render targets are textures that are updated every frame. Packing them into the atlas would cause constant churn and eviction.
+
+```csharp
+// Get a render target from the pool
+var renderTarget = RenderTarget.Get(1920, 1080);
+
+// Use DrawBypassAtlas for render targets
+batcher.DrawBypassAtlas(renderTarget.GetTexture(), position, Color.White);
+
+// Return to pool
+RenderTarget.Return(renderTarget);
+```
+
+### Why You Should Bypass
+
+| Texture Type | Use Standard Draw | Use DrawBypassAtlas |
+|--------------|-------------------|---------------------|
+| Loaded assets (PNG, etc.) | ✅ Yes | ❌ No |
+| Created textures | ❌ No | ✅ Yes |
+| Render targets | ❌ No | ✅ Yes |
+| Procedural textures | ❌ No | ✅ Yes |
+| Atlas pages themselves | ❌ No | ✅ Yes |
+| Large textures (> page size) | ❌ No | ✅ Yes |
+
+### The Problem with Packing Created Textures
+
+Created textures are not cached by the AssetManager. Every frame, they could be treated as new textures and packed into the atlas. This causes:
+
+1. **Rapid atlas filling** - Created textures take up space in the atlas
+2. **High eviction rates** - Other textures get evicted to make room
+3. **Performance degradation** - Constant packing and eviction is expensive
+4. **Memory waste** - The atlas fills up with textures that shouldn't be there
+
+By using `DrawBypassAtlas`, you skip the atlas entirely and draw directly from the original texture.
+
+---
+
 ## How It Works
 
 ### Pages
@@ -33,9 +113,94 @@ Page 0                    Page 1                    Page 2
 └────────────────────┘   └────────────────────┘   └────────────────────┘
 ```
 
-### Packing Algorithms
+---
 
-The Atlas Manager supports two packing algorithms through the `IAtlasPacker` interface.
+## Packing Algorithms
+
+The Atlas Manager supports multiple packing algorithms through the `IAtlasPacker` interface. This interface allows you to implement your own custom packing algorithms if the built-in ones don't meet your needs.
+
+### IAtlasPacker Interface
+
+```csharp
+public interface IAtlasPacker
+{
+    bool TryPack(int width, int height, out Rect2 packedRect);
+    void Clear();
+    List<(Rect2 OldRect, Rect2 NewRect)> Defrag();
+    void Free(Rect2 rect);
+    float Fragmentation { get; }
+    int UsedSpace { get; }
+    int TotalSpace { get; }
+}
+```
+
+### Creating a Custom Packer
+
+You can implement your own packing algorithm by creating a class that implements `IAtlasPacker`.
+
+```csharp
+public class MyCustomPacker : IAtlasPacker
+{
+    private readonly int _width;
+    private readonly int _height;
+    private List<Rect2> _freeRects;
+    private List<Rect2> _packedRects;
+    private int _usedSpace;
+
+    public MyCustomPacker(int width, int height)
+    {
+        _width = width;
+        _height = height;
+        _freeRects = new List<Rect2> { new Rect2(0, 0, width, height) };
+        _packedRects = new List<Rect2>();
+        _usedSpace = 0;
+    }
+
+    public bool TryPack(int width, int height, out Rect2 packedRect)
+    {
+        // Your custom packing logic here
+        // Find the best free rectangle, place the texture, update free space
+    }
+
+    public void Clear()
+    {
+        _freeRects.Clear();
+        _freeRects.Add(new Rect2(0, 0, _width, _height));
+        _packedRects.Clear();
+        _usedSpace = 0;
+    }
+
+    public List<(Rect2 OldRect, Rect2 NewRect)> Defrag()
+    {
+        // Your custom defragmentation logic here
+        // Repack all textures, return move list for updating texture data
+    }
+
+    public void Free(Rect2 rect)
+    {
+        // Your custom free logic here
+        // Remove the rectangle, merge free space
+    }
+
+    public float Fragmentation => 1f - ((float)_usedSpace / TotalSpace);
+    public int UsedSpace => _usedSpace;
+    public int TotalSpace => _width * _height;
+}
+```
+
+### Registering a Custom Packer
+
+Once you have implemented your custom packer, you can register it with the engine through `GameSettings`.
+
+```csharp
+var settings = GameSettings.Instance
+    .SetAtlasPacker(typeof(MyCustomPacker))
+    .Build();
+```
+
+### Built-in Packing Algorithms
+
+The Atlas Manager includes two built-in packing algorithms.
 
 #### GuillotinePacker
 
@@ -191,7 +356,7 @@ var settings = GameSettings.Instance
     .SetAtlasPageCount(4)                   // Number of pages
     .SetAtlasDefragThreshold(0.3f)          // 30% fragmentation triggers defrag
     .SetAtlasDefragMovesPerFrame(10)       // Moves per frame
-    .SetAtlasPacker(typeof(SkylinePacker))  // Packing algorithm
+    .SetAtlasPacker(typeof(SkylinePacker))  // Packing algorithm (or custom)
     .Build();
 ```
 
@@ -203,7 +368,7 @@ var settings = GameSettings.Instance
 | `AtlasPageCount` | Number of atlas pages | 4 |
 | `AtlasDefragThreshold` | Fragmentation percentage that triggers defrag | 30% |
 | `AtlasDefragMovesPerFrame` | Number of texture moves per frame during defrag | 10 |
-| `AtlasPacker` | Packing algorithm to use | SkylinePacker |
+| `AtlasPacker` | Packing algorithm to use (built-in or custom) | SkylinePacker |
 
 ---
 
@@ -237,41 +402,53 @@ var settings = GameSettings.Instance
 
 ## Examples
 
-### Basic Usage
+### Basic Usage with SpriteBatcher
 
 ```csharp
 public class MyGame : Game
 {
-    private AtlasManager _atlas;
     private SpriteBatcher _batcher;
+    private Texture _playerTexture;
+    private Texture _renderTargetTexture;
 
     protected override void OnEnter()
     {
-        _atlas = AtlasManager.Instance;
         _batcher = new SpriteBatcher();
-    }
-
-    protected override void OnUpdate(FrameTime frameTime)
-    {
-        // Process defragmentation moves
-        _atlas.ProcessPendingDefragMoves(10);
+        _playerTexture = AssetManager.Instance.Load<Texture>("player.png");
+        
+        // Create a render target
+        var renderTarget = RenderTarget.Get(256, 256);
+        _renderTargetTexture = renderTarget.GetTexture();
     }
 
     protected override void OnDraw(FrameTime frameTime)
     {
-        // Pack and draw textures
-        var texture = AssetManager.Instance.Load<Texture>("player.png");
+        _batcher.Begin(SortMode.BackToFront);
         
-        if (_atlas.TryPack(texture, texture.Bounds, out var packedRect, out var pageId))
-        {
-            var pageTexture = _atlas.GetPageTexture(pageId);
-            
-            _batcher.Begin(SortMode.BackToFront);
-            _batcher.DrawBypassAtlas(pageTexture, new Rect2(100, 100, 64, 64), packedRect, Color.White);
-            _batcher.End();
-        }
+        // This automatically uses the atlas
+        _batcher.Draw(_playerTexture, new Vect2(100, 100), Color.White);
+        
+        // This bypasses the atlas (render target)
+        _batcher.DrawBypassAtlas(_renderTargetTexture, new Vect2(200, 100), Color.White);
+        
+        _batcher.End();
     }
 }
+```
+
+### Custom Packer Implementation
+
+```csharp
+// Implement a custom packer for a specific use case
+public class MyCustomPacker : IAtlasPacker
+{
+    // Your custom implementation here
+}
+
+// Register it in settings
+var settings = GameSettings.Instance
+    .SetAtlasPacker(typeof(MyCustomPacker))
+    .Build();
 ```
 
 ### Monitoring Atlas Usage
@@ -301,7 +478,10 @@ public void CheckAtlasHealth()
 |---------|-------------|
 | **Texture Atlasing** | Combines textures into larger pages |
 | **Automatic Packing** | Textures are packed automatically |
-| **Multiple Algorithms** | Guillotine and Skyline packing |
+| **SpriteBatcher Integration** | Uses atlas by default |
+| **Bypass Support** | Use DrawBypassAtlas for render targets and created textures |
+| **Custom Packer Support** | Implement IAtlasPacker for your own algorithms |
+| **Multiple Built-in Algorithms** | Guillotine and Skyline packing |
 | **LRU Eviction** | Least recently used textures are evicted |
 | **Defragmentation** | Fragmented space is consolidated |
 | **Page Management** | Multiple pages are managed automatically |
