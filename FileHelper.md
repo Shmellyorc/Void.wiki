@@ -1,5 +1,3 @@
-# FileHelper
-
 `FileHelper` provides utility methods for common file system operations including path validation, file locking detection, directory management, application data paths, and path normalization.
 
 ---
