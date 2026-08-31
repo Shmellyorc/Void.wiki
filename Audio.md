@@ -1,4 +1,3 @@
-# Audio
 Void's audio system provides sound playback with pooling, priority-based voice allocation, category-based volume control, and a full event system.
 
 ## Sound Assets
