@@ -1,4 +1,3 @@
-# Pathfinding
 Void's pathfinding system helps characters navigate through your game world. It supports multiple algorithms with configurable heuristics, diagonal movement modes, and custom cost functions.
 
 ## Overview
