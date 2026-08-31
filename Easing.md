@@ -1,5 +1,3 @@
-# Easing
-
 Easing functions control the rate of change of a value over time, producing different acceleration and deceleration patterns for animations, transitions, and other time-based effects.
 
 ---
