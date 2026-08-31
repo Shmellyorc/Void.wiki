@@ -1,5 +1,3 @@
-# SoundHelper
-
 `SoundHelper` provides utility methods for sound playback including pool management, volume control, category volumes, and sound group playback.
 
 ---
