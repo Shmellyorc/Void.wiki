@@ -1,5 +1,3 @@
-# MathHelper
-
 `MathHelper` provides a comprehensive collection of mathematical utility functions for interpolation, clamping, wrapping, conversion, and common game math operations.
 
 ---
