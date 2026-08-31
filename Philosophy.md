@@ -1,5 +1,3 @@
-# Philosophy
-
 ## The Problem With Big Engines
 
 Engines like Unity and Unreal try to do everything. They give you physics, networking, UI, animation, visual scripting, and everything else you can think of.
