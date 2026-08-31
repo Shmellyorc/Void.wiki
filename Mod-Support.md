@@ -1,5 +1,3 @@
-# Mod Support
-
 Void Engine has built-in mod support through its mount-based virtual file system and discoverable type system. This allows players to modify your game without touching the original files.
 
 ---
