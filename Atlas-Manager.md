@@ -49,7 +49,6 @@ When you create textures programmatically, they are not managed by the asset sys
 ```csharp
 // Create a texture at runtime
 var dynamicTexture = new Texture(new Vect2(256, 256), Color.Red);
-var renderTargetTexture = new Texture(renderTexture);
 
 // These textures will rapidly fill the atlas if using standard Draw
 // Always use DrawBypassAtlas for created textures
