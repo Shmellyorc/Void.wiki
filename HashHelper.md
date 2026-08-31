@@ -38,6 +38,18 @@ The 64-bit variant is used for global identifiers where collision probability mu
 
 ---
 
+## Performance
+
+HashHelper is optimized for minimal GC pressure. Small strings are processed on the stack with no heap allocation. Large strings use ArrayPool to rent and return buffers, reducing GC overhead. The caching system only allocates on first access; subsequent calls return the cached value with no allocation.
+
+---
+
+## Thread Safety
+
+HashHelper is fully thread-safe. All caching operations use concurrent collections, and the methods themselves are stateless.
+
+---
+
 ## Methods
 
 ### Cache32
@@ -77,18 +89,6 @@ ulong hash = HashHelper.Hash64("Hello World");
 byte[] data = Encoding.UTF8.GetBytes("Hello World");
 ulong hash2 = HashHelper.Hash64(data);
 ```
-
----
-
-## Performance
-
-HashHelper is optimized for minimal GC pressure. Small strings are processed on the stack with no heap allocation. Large strings use ArrayPool to rent and return buffers, reducing GC overhead. The caching system only allocates on first access; subsequent calls return the cached value with no allocation.
-
----
-
-## Thread Safety
-
-HashHelper is fully thread-safe. All caching operations use concurrent collections, and the methods themselves are stateless.
 
 ---
 
