@@ -74,6 +74,18 @@ var rect2 = new Rect2(30f, 30f, 50f, 50f);
 bool intersects = rect1.Intersects(rect2);  // true
 ```
 
+### Circle Intersection
+
+Determines whether the rectangle intersects with a circle.
+
+```csharp
+var rect = new Rect2(10f, 10f, 50f, 50f);
+var center = new Vect2(35f, 35f);
+float radius = 20f;
+
+bool intersects = rect.Intersects(center, radius);  // true
+```
+
 ---
 
 ## Intersection
@@ -85,6 +97,19 @@ var rect1 = new Rect2(10f, 10f, 50f, 50f);
 var rect2 = new Rect2(30f, 30f, 50f, 50f);
 
 var intersection = rect1.Intersection(rect2);  // (30, 30, 30, 30)
+```
+
+### Circle Intersection
+
+Gets the intersection rectangle between a rectangle and a circle.
+
+```csharp
+var rect = new Rect2(10f, 10f, 50f, 50f);
+var center = new Vect2(35f, 35f);
+float radius = 20f;
+
+var intersection = rect.Intersection(center, radius);
+// Returns the overlapping region between the rectangle and circle
 ```
 
 ---
@@ -126,6 +151,17 @@ var offset = rect.Offset(new Vect2(5f, -5f));  // (15, 15, 100, 50)
 
 ---
 
+## Move
+
+Moves the rectangle to a new position while maintaining its size.
+
+```csharp
+var rect = new Rect2(10f, 20f, 100f, 50f);
+var moved = rect.Move(new Vect2(50f, 50f));  // (50, 50, 100, 50)
+```
+
+---
+
 ## Area
 
 Calculates the area of the rectangle.
@@ -137,29 +173,19 @@ float area = rect.Area();  // 5000
 
 ---
 
-## Implicit Conversions
-
-`Rect2` can be implicitly converted to and from SFML rectangle types.
-
-```csharp
-SFFloatRect sfmlRect = new SFFloatRect(10f, 20f, 100f, 50f);
-Rect2 rect = sfmlRect;  // Implicit conversion
-
-SFFloatRect sfmlRect2 = rect;  // Implicit conversion
-```
-
----
-
 ## Summary
 
 | Method | Description |
 |--------|-------------|
 | `Contains` | Determines if a point or rectangle is inside |
 | `Intersects` | Determines if two rectangles intersect |
+| `Intersects(center, radius)` | Determines if rectangle intersects with a circle |
 | `Intersection` | Returns the intersection rectangle |
+| `Intersection(center, radius)` | Returns intersection between rectangle and circle |
 | `Union` | Returns the union rectangle |
 | `Inflate` | Expands the rectangle by an amount |
 | `Offset` | Offsets the rectangle by a vector |
+| `Move` | Moves the rectangle to a new position |
 | `Area` | Calculates the area of the rectangle |
 
 ---
