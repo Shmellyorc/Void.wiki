@@ -11,13 +11,13 @@ The pathfinding system is built around a graph of points connected by edges. Eac
 - **Greedy Best-First**: Heuristic only. Fastest but may not find the optimal path. Good when speed is more important than accuracy.
 
 ## Creating a Pathfinder
-```
+```csharp
 var pathfinder = new AStar2D(initialCapacity: 1000);
 ```
 
 ## Adding Nodes
 Add points to the graph:
-```
+```csharp
 pathfinder.AddPoint(0, new Vect2(0, 0));
 pathfinder.AddPoint(1, new Vect2(10, 0));
 pathfinder.AddPoint(2, new Vect2(10, 10));
@@ -30,13 +30,12 @@ Each node has an ID and a position in world space.
 
 When building a pathfinding graph for a tile-based map, you need to convert tile positions to node IDs. Use MapHelper.To1D to convert a Vect2 position to a 1D index:
 
-```
+```csharp
 int nodeId = MapHelper.To1D(location, mapWidth);
 ```
 
 Add nodes in a loop:
-
-```
+```csharp
 for (int y = 0; y < mapHeight; y++)
 {
     for (int x = 0; x < mapWidth; x++)
@@ -49,8 +48,7 @@ for (int y = 0; y < mapHeight; y++)
 ```
 
 Connect adjacent tiles:
-
-```
+```csharp
 for (int y = 0; y < mapHeight; y++)
 {
     for (int x = 0; x < mapWidth; x++)
@@ -80,7 +78,7 @@ This approach keeps your pathfinding graph aligned with your tile map without ma
 
 ## Connecting Nodes
 Connect points to form paths:
-```
+```csharp
 pathfinder.ConnectPoints(0, 1);
 pathfinder.ConnectPoints(1, 2);
 pathfinder.ConnectPoints(2, 3);
@@ -91,7 +89,7 @@ Connections are bidirectional by default. The cost of a connection is the distan
 
 ## Finding a Path
 Get the shortest path between two nodes:
-```
+```csharp
 var path = pathfinder.GetPath(0, 2);
 // path contains node IDs: [0, 1, 2]
 ```
@@ -106,7 +104,7 @@ The algorithm uses a heuristic to guide the search. Different heuristics work be
 - **Chebyshev**: max(dx,dy). Best for 8-directional movement where diagonal costs are equal to straight costs.
 
 Set the heuristic:
-```
+```csharp
 pathfinder.SetHeuristic(HeuristicFormula.Octile);
 ```
 
@@ -117,7 +115,7 @@ Control how diagonal movement works:
 - **AtLeastOneWalkable**: Diagonal allowed if at least one adjacent tile is walkable. Useful for preventing corner-cutting.
 - **OnlyIfNoObstacles**: Diagonal allowed only if both adjacent tiles are free. Prevents characters from clipping through corners.
 
-```
+```csharp
 pathfinder.DiagonalMode = DiagonalMode.AtLeastOneWalkable;
 ```
 
@@ -125,17 +123,17 @@ pathfinder.DiagonalMode = DiagonalMode.AtLeastOneWalkable;
 Flow fields are optimized for crowd movement. They calculate the direction to move at every node, allowing thousands of units to follow the same path with a single calculation.
 
 Compute a flow field to a target:
-```
+```csharp
 var flowField = pathfinder.ComputeFlowField(targetId);
 ```
 
 Get the direction for a specific node:
-```
+```csharp
 var direction = flowField.GetDirection(0);
 ```
 
 Use it for each unit:
-```
+```csharp
 foreach (var unit in units)
 {
     var direction = flowField.GetDirection(unit.CurrentNode);
@@ -147,7 +145,7 @@ Flow fields are much faster than calculating separate paths for each unit when y
 
 ## Custom Costs
 Override the cost of moving between nodes:
-```
+```csharp
 pathfinder.ComputeCostOverride = (nodeA, nodeB) =>
 {
     float baseCost = Vect2.Distance(nodeA, nodeB);
@@ -157,7 +155,7 @@ pathfinder.ComputeCostOverride = (nodeA, nodeB) =>
 ```
 
 Override the heuristic estimate:
-```
+```csharp
 pathfinder.EstimateCostOverride = (nodeA, nodeB) =>
 {
     return Vect2.Distance(nodeA, nodeB);
@@ -165,7 +163,7 @@ pathfinder.EstimateCostOverride = (nodeA, nodeB) =>
 ```
 
 Filter which neighbors are considered:
-```
+```csharp
 pathfinder.FilterNeighborOverride = (neighbor) =>
 {
     return !IsBlocked(neighbor);
@@ -174,7 +172,7 @@ pathfinder.FilterNeighborOverride = (neighbor) =>
 
 ## Node Capacity
 Set the initial capacity to avoid reallocations:
-```
+```csharp
 var pathfinder = new AStar2D(initialCapacity: 1000);
 ```
 
