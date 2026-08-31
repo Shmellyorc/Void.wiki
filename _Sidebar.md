@@ -57,7 +57,6 @@
 - [Font Extensions](Font-Extensions)
 
 ## Reference
-- [API Reference](API-Reference)
 - [Demos](Demos)
 
 ---
