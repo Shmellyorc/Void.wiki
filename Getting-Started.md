@@ -1,4 +1,3 @@
-# Getting Started
 This guide will walk you through getting Void running on your machine. By the end, you'll have a working game window.
 
 ## Prerequisites
