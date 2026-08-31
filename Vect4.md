@@ -1,5 +1,3 @@
-# Vect4
-
 `Vect4` is a 4D vector structure with floating-point components for homogeneous coordinates, quaternions, and other four-component spatial calculations.
 
 ---
