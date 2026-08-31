@@ -1,4 +1,3 @@
-# Beacon Event System
 Void's Beacon system provides a publish/subscribe (pub/sub) system for decoupled communication. Systems can send messages without knowing who is listening, and subscribers can listen for messages without knowing who is sending them.
 
 ## The Problem
