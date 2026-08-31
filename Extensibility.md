@@ -1,4 +1,3 @@
-# Extensibility
 Void was built to be extended, not just used. Every major system exposes interfaces and base classes that you can replace, customize, or ignore entirely.
 
 ## The Philosophy
