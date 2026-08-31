@@ -1,4 +1,3 @@
-# Game Class
 The Game class is the heart of any Void application. It manages the window, game loop, timing, and lifecycle. You inherit from it and override the methods you need.
 
 ## The Game Lifecycle
