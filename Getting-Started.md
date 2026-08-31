@@ -21,12 +21,12 @@ If you're not using application data, Void will create a folder inside your bin 
 Void requires a Content folder in your project root. This is where your assets live: images, sounds, fonts, levels, and shaders. The engine enforces this to keep your project clean and organized.
 
 If the folder doesn't exist, Void will throw an error. Create it manually:
-```
+```csharp
 mkdir Content
 ```
 
 If you prefer a different folder name, use SetContentRoot:
-```
+```csharp
 .SetContentRoot("MyAssets")
 ```
 
@@ -35,7 +35,7 @@ If you prefer a different folder name, use SetContentRoot:
 ## Clone the Repository (Optional)
 
 Only needed if you want to explore the examples or build Void locally:
-```
+```csharp
 git clone https://github.com/shmellyorc/Void.git
 cd Void
 ```
@@ -44,7 +44,7 @@ Otherwise, just reference Void.Engine in your own project.
 
 ## Your First Program
 Create a new console project. Add a reference to Void.Engine, then create a game class:
-```
+```csharp
 using Void.Engine;
 
 public class MyGame : Game
@@ -74,7 +74,7 @@ public class MyGame : Game
 ```
 
 In your Program.cs:
-```
+```csharp
 using Void.Engine;
 
 var settings = GameSettings.Instance
