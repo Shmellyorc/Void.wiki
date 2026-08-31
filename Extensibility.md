@@ -24,7 +24,7 @@ Every major system in Void exposes an extension point:
 
 You implement the interface, register it with the engine, and Void handles the rest.
 
-```
+```csharp
 // Replace the atlas packer
 GameSettings.Instance.SetAtlasPacker(typeof(MyPacker));
 
@@ -66,7 +66,7 @@ No engine code modification. No forking the repo. No fighting the framework. Jus
 
 Create a class that implements IAsset:
 
-```
+```csharp
 public class MyAsset : IAsset
 {
     public uint Id { get; }
@@ -105,7 +105,7 @@ public class MyAsset : IAsset
 
 Register it with the asset manager:
 
-```
+```csharp
 AssetManager.Instance.RegisterAssetType<MyAsset>(
     new[] { ".myasset", ".mya" },
     (id, data, tag) => new MyAsset(id, data, tag)
@@ -114,7 +114,7 @@ AssetManager.Instance.RegisterAssetType<MyAsset>(
 
 Load it like any other asset:
 
-```
+```csharp
 var myAsset = AssetManager.Instance.Load<MyAsset>("data.myasset");
 ```
 
@@ -122,7 +122,7 @@ var myAsset = AssetManager.Instance.Load<MyAsset>("data.myasset");
 
 Create a class that implements IMount:
 
-```
+```csharp
 public class CloudMount : IMount
 {
     public bool HasFile(string path)
@@ -139,7 +139,7 @@ public class CloudMount : IMount
 
 Add it to the asset manager:
 
-```
+```csharp
 AssetManager.Instance.AddMountToStart(new CloudMount());
 ```
 
@@ -147,7 +147,7 @@ AssetManager.Instance.AddMountToStart(new CloudMount());
 
 Create a class that implements IAtlasPacker:
 
-```
+```csharp
 public class MyPacker : IAtlasPacker
 {
     public int UsedSpace { get; }
@@ -178,7 +178,7 @@ public class MyPacker : IAtlasPacker
 
 Set it in GameSettings:
 
-```
+```csharp
 GameSettings.Instance.SetAtlasPacker(typeof(MyPacker));
 ```
 
@@ -186,7 +186,7 @@ GameSettings.Instance.SetAtlasPacker(typeof(MyPacker));
 
 Create a class that implements ILogSink:
 
-```
+```csharp
 public class DatabaseSink : ILogSink
 {
     public void Write(LogEntry entry)
@@ -199,7 +199,7 @@ public class DatabaseSink : ILogSink
 
 Add it to the logger:
 
-```
+```csharp
 Logger.Instance.AddSink(new DatabaseSink());
 ```
 
@@ -207,7 +207,7 @@ Logger.Instance.AddSink(new DatabaseSink());
 
 Create a save system for your specific data type:
 
-```
+```csharp
 public class PlayerSaveSystem : ContentTypeWriterReader<PlayerSaveData>
 {
     protected override void Write(PlayerSaveData data, ContentWriter writer)
@@ -233,7 +233,7 @@ public class PlayerSaveSystem : ContentTypeWriterReader<PlayerSaveData>
 
 Use it with the save system:
 
-```
+```csharp
 var saveSystem = new PlayerSaveSystem("my-secret-key");
 saveSystem.TrySave("player.sav", data, out var error);
 ```
@@ -242,7 +242,7 @@ saveSystem.TrySave("player.sav", data, out var error);
 
 Void includes a discovery system that automatically finds and loads your extensions at runtime. Mark your class as discoverable:
 
-```
+```csharp
 [Discoverable(Name = "MyMod", Category = "Gameplay")]
 public class MyMod : IMod
 {
@@ -252,13 +252,13 @@ public class MyMod : IMod
 
 Find all discoverable types:
 
-```
+```csharp
 List<Type> mods = DiscoverableHelper.FindAll<IMod>();
 ```
 
 Or find a specific one:
 
-```
+```csharp
 Type mod = DiscoverableHelper.FindSingleByName<IMod>("MyMod");
 ```
 
