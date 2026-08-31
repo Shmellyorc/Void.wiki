@@ -1,5 +1,3 @@
-# Vect3
-
 `Vect3` is a 3D vector structure with floating-point components primarily used for shader uniforms and 3D spatial calculations.
 
 ---
