@@ -1,5 +1,3 @@
-# Vect2
-
 `Vect2` is a 2D vector structure with floating-point components for position, direction, and velocity calculations. It is used extensively throughout the engine for spatial calculations.
 
 ---
