@@ -1,4 +1,3 @@
-# Input
 Void provides three input systems: keyboard, mouse, and gamepad. Each system provides snapshot-based state access with zero garbage collection. An action system allows named input bindings that work across all three devices.
 
 ## Keyboard
