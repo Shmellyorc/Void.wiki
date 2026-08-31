@@ -1,4 +1,3 @@
-# Save System
 **The Problem**
 
 Most save systems are vulnerable. JSON and XML serialization are easy to read and modify. Players can edit their save files to cheat. They can corrupt their saves by making mistakes. Malware can tamper with them. And if you update your game, old saves often break.
