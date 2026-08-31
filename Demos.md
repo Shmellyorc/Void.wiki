@@ -1,4 +1,8 @@
-## FlappyBirb
+<p align="center">
+  <img src="Images/FlappyBirb.png" alt="Flappy Bird Example">
+  <br>
+  <strong>FlappyBirb</strong>
+</p>
 
 A classic Flappy Bird clone built with Void Engine. Control a bird by tapping or clicking to flap through gaps in pipes. The game demonstrates core Void Engine features including sprite rendering, input handling, scene management, and collision detection.
 
