@@ -1,4 +1,3 @@
-# Asset Management
 Void's asset system handles loading, caching, and managing all your game assets: textures, sounds, fonts, levels, and shaders. It's designed to be simple to use while handling complexity behind the scenes.
 
 ## Loading Assets
