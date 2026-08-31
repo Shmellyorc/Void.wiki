@@ -238,4 +238,4 @@ bool equal2 = MathHelper.AlmostEquals(1.002f, 1.000f, 0.001f);  // false
 
 ---
 
-**[Back to Math Library](Math-Library)**
+[Back to Home](Home)
