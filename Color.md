@@ -1,5 +1,3 @@
-# Color
-
 `Color` is an RGBA color structure with byte channels for red, green, blue, and alpha. It provides comprehensive color manipulation including hex parsing, arithmetic operations, blending, and pre-defined colors.
 
 ---
