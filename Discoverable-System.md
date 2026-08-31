@@ -26,7 +26,7 @@ The Discoverable System solves a common problem in game development: how to find
 3. **Types are cached** and made available for queries
 4. **You can find** types by name, category, or type constraint
 
-```
+```csharp
 [Discoverable(Name = "MyEntity", Category = "Entities")]
 public class MyEntity : MapEntity { }
 
