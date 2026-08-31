@@ -1,4 +1,4 @@
-`HashHelper` provides high-performance FNV-1a hashing utilities with caching support for both 32-bit and 64-bit hash values.
+HashHelper provides high-performance FNV-1a hashing utilities with caching support for both 32-bit and 64-bit hash values. It is used extensively throughout the engine for fast string identification, dictionary lookups, and cache keys.
 
 ---
 
@@ -28,188 +28,67 @@ FNV-1a is a non-cryptographic hash algorithm designed for speed. It produces hig
 
 ---
 
+## Why HashHelper Is Used Throughout The Engine
+
+The engine relies on HashHelper as a core performance optimization. Comparing strings directly is slow and allocates memory. Instead, the engine compares precomputed hash values, which makes dictionary lookups, cache accesses, and identifier matching significantly faster.
+
+The 32-bit variant is used for internal system identifiers where speed is critical and collision probability is acceptable. When you load an LDtk map, the engine needs to quickly find levels by name, layers by ID, and tilesets by name. LDtk settings use hashes to look up field values without string comparisons. Spritesheet entries are stored by hash so sprite bounds, patches, and pivots can be retrieved instantly. JsonHelper uses hashes when parsing LDtk field instances to look up settings by identifier. All of these lookups happen frequently during asset loading and runtime access, so the performance gain from hashing is substantial.
+
+The 64-bit variant is used for global identifiers where collision probability must be extremely low. AssetManager uses hashes to look up assets in the cache by path. LDtkMap uses hashes for entity IDs since these identifiers are unique across the entire project. BeaconManager uses hashes for topic names in the pub/sub system so events can be routed quickly. Game and GameSettings use hashes for version verification during build validation. ContentTypeWriterReader uses hashes for save file version verification to prevent loading saves from incompatible game versions.
+
+---
+
 ## Methods
 
 ### Cache32
 
-Gets a cached 32-bit hash for the specified input.
+Gets a cached 32-bit hash for the specified input. The result is cached after the first computation, making subsequent calls extremely fast.
 
 ```csharp
-// Hash a string with caching
 uint hash = HashHelper.Cache32("Hello World");
-
-// Hash an enum with caching
 uint enumHash = HashHelper.Cache32(MyEnum.Value);
-
-// Subsequent calls return the cached value
-uint hash2 = HashHelper.Cache32("Hello World");  // Same as hash
 ```
 
 ### Cache64
 
-Gets a cached 64-bit hash for the specified input.
+Gets a cached 64-bit hash for the specified input. The result is cached after the first computation, making subsequent calls extremely fast.
 
 ```csharp
-// Hash a string with caching
 ulong hash = HashHelper.Cache64("Hello World");
-
-// Hash an enum with caching
 ulong enumHash = HashHelper.Cache64(MyEnum.Value);
-
-// Subsequent calls return the cached value
-ulong hash2 = HashHelper.Cache64("Hello World");  // Same as hash
 ```
 
 ### Hash32
 
-Computes a 32-bit FNV-1a hash from a string, byte array, or span.
+Computes a 32-bit FNV-1a hash from a string, byte array, or span without caching.
 
 ```csharp
-// Hash a string (no caching)
 uint hash = HashHelper.Hash32("Hello World");
-
-// Hash a byte array
 byte[] data = Encoding.UTF8.GetBytes("Hello World");
 uint hash2 = HashHelper.Hash32(data);
-
-// Hash a span
-ReadOnlySpan<byte> span = data;
-uint hash3 = HashHelper.Hash32(span);
 ```
 
 ### Hash64
 
-Computes a 64-bit FNV-1a hash from a string, byte array, or span.
+Computes a 64-bit FNV-1a hash from a string, byte array, or span without caching.
 
 ```csharp
-// Hash a string (no caching)
 ulong hash = HashHelper.Hash64("Hello World");
-
-// Hash a byte array
 byte[] data = Encoding.UTF8.GetBytes("Hello World");
 ulong hash2 = HashHelper.Hash64(data);
-
-// Hash a span
-ReadOnlySpan<byte> span = data;
-ulong hash3 = HashHelper.Hash64(span);
 ```
 
 ---
 
-## Examples
+## Performance
 
-### String Dictionary Keys
-
-```csharp
-private Dictionary<uint, Texture> _textureCache = new();
-
-public Texture GetTexture(string path)
-{
-    uint hash = HashHelper.Cache32(path);
-    
-    if (_textureCache.TryGetValue(hash, out var texture))
-        return texture;
-    
-    texture = AssetManager.Instance.Load<Texture>(path);
-    _textureCache[hash] = texture;
-    return texture;
-}
-```
-
-### Enum Caching
-
-```csharp
-public enum EntityType
-{
-    Player,
-    Enemy,
-    NPC,
-    Item
-}
-
-// Cache by enum for fast lookups
-private Dictionary<uint, Entity> _entityCache = new();
-
-public Entity GetEntity(EntityType type)
-{
-    uint hash = HashHelper.Cache32(type);
-    
-    if (_entityCache.TryGetValue(hash, out var entity))
-        return entity;
-    
-    entity = CreateEntity(type);
-    _entityCache[hash] = entity;
-    return entity;
-}
-```
-
-### LDtk Setting Lookups
-
-```csharp
-// In LDtk map loading, settings are stored by hash
-var settings = level.Settings;
-
-// Look up a setting by name (converted to hash internally)
-if (LDtkSetting.TryGetIntSetting(settings, "Health", out int health))
-{
-    // Use health value
-}
-```
-
-### Avoiding Expensive String Comparisons
-
-```csharp
-// Instead of comparing strings directly...
-if (entityId == "Player_123")
-{
-    // ...
-}
-
-// Compare hashes for faster lookups
-ulong targetHash = HashHelper.Cache64("Player_123");
-if (HashHelper.Cache64(entityId) == targetHash)
-{
-    // ...
-}
-```
-
----
-
-## Performance Notes
-
-| Operation | Allocation |
-|-----------|------------|
-| `Hash32` (short string) | Stack allocation (no heap) |
-| `Hash64` (short string) | Stack allocation (no heap) |
-| `Hash32` (long string) | ArrayPool (minimal GC) |
-| `Cache32` (first access) | Lazy allocation |
-| `Cache32` (cached) | No allocation |
+HashHelper is optimized for minimal GC pressure. Small strings are processed on the stack with no heap allocation. Large strings use ArrayPool to rent and return buffers, reducing GC overhead. The caching system only allocates on first access; subsequent calls return the cached value with no allocation.
 
 ---
 
 ## Thread Safety
 
-`HashHelper` is fully thread-safe. All methods use concurrent collections or are stateless.
-
-```csharp
-// Safe to use from multiple threads
-Parallel.For(0, 1000, i =>
-{
-    uint hash = HashHelper.Cache32($"Item_{i}");
-    // Process hash...
-});
-```
-
----
-
-## Summary
-
-| Method | Description |
-|--------|-------------|
-| `Cache32` | Cached 32-bit hash of a string or enum |
-| `Cache64` | Cached 64-bit hash of a string or enum |
-| `Hash32` | Computed 32-bit hash of a string, byte array, or span |
-| `Hash64` | Computed 64-bit hash of a string, byte array, or span |
+HashHelper is fully thread-safe. All caching operations use concurrent collections, and the methods themselves are stateless.
 
 ---
 
