@@ -22,7 +22,7 @@ Never assume a fixed frame rate. Always use DeltaTime for movement and animation
 The Game class requires a GameSettings instance created with the fluent builder. See the [Getting Started](Getting-Started) page for a full example.
 
 ## Example
-```
+```csharp
 using Void.Engine;
 
 public class MyGame : Game
@@ -59,7 +59,7 @@ public class MyGame : Game
 ```
 
 In Program.cs:
-```
+```csharp
 using Void.Engine;
 
 var settings = GameSettings.Instance
@@ -76,7 +76,7 @@ The batcher is created once in OnEnter, reused every frame, and disposed in OnEx
 
 ## Common Patterns
 **Use DeltaTime for movement**
-```
+```csharp
 position += velocity * frameTime.DeltaTime;
 ```
 
