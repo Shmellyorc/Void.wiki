@@ -1,5 +1,3 @@
-# Math Library
-
 Void includes a comprehensive set of math utilities for game development. Each type is documented in its own page.
 
 ---
