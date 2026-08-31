@@ -1,5 +1,3 @@
-# TextHelper
-
 `TextHelper` provides comprehensive text manipulation utilities including wrapping, truncation, measurement, and formatting for UI and rendering systems.
 
 ---
