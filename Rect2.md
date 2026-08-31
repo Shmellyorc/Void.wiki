@@ -1,5 +1,3 @@
-# Rect2
-
 `Rect2` is a 2D axis-aligned rectangle structure defined by a position and size. It is used extensively for collision detection, viewport calculations, UI layout, and spatial partitioning.
 
 ---
