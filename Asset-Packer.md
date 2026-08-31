@@ -60,7 +60,7 @@ Pack Format Overview:
 Void includes a command-line tool for pack creation and management. See the [CLI Tool](CLI-Tool) page for full documentation.
 
 ## Loading a Pack
-```
+```csharp
 var pack = AssetManager.Instance.LoadPack("GameAssets.pack");
 AssetManager.Instance.AddMountToStart(pack);
 ```
@@ -70,7 +70,7 @@ The key is auto-detected from `GameAssets.key` next to the pack file.
 ## Loading Multiple Packs
 You can split your assets by type for better organization:
 
-```
+```csharp
 var graphicsPack = AssetManager.Instance.LoadPack("Graphics.pack");
 var audioPack = AssetManager.Instance.LoadPack("Audio.pack");
 var levelsPack = AssetManager.Instance.LoadPack("Levels.pack");
@@ -82,7 +82,7 @@ AssetManager.Instance.AddMountToStart(levelsPack);
 
 ## Indexed Packs
 For large projects or teams, packs can be split into multiple files:
-```
+```csharp
 GameAssets-0.pack
 GameAssets-1.pack
 GameAssets-2.pack
@@ -90,13 +90,13 @@ GameAssets-2.pack
 
 LoadAllPacks discovers and loads all indexed packs in a directory:
 
-```
+```csharp
 var packs = AssetManager.Instance.LoadAllPacks("Packs/");
 ```
 
 Each pack is loaded but not automatically mounted. You control the mount order:
 
-```
+```csharp
 foreach (var pack in packs)
 {
     AssetManager.Instance.AddMountToEnd(pack);
@@ -106,7 +106,7 @@ foreach (var pack in packs)
 ## Error Handling
 Pack loading never throws for runtime use. Use TryLoadPack for graceful error handling:
 
-```
+```csharp
 if (!Packer.TryLoadPack("Mod.pack", out var reader, out var error))
 {
     Console.WriteLine($"Failed to load mod: {error}");
