@@ -4,7 +4,7 @@ Coroutines let you write sequential code that happens over time. Instead of usin
 ## Basic Usage
 Define a coroutine as an IEnumerator method:
 
-```
+```csharp
 IEnumerator MyCoroutine()
 {
     Console.WriteLine("Start");
@@ -16,7 +16,7 @@ IEnumerator MyCoroutine()
 ```
 
 Run it through the CoroutineManager:
-```
+```csharp
 CoroutineManager.Instance.Run(MyCoroutine());
 ```
 
@@ -24,7 +24,7 @@ CoroutineManager.Instance.Run(MyCoroutine());
 ## Advanced Usage
 The lerpFunc parameter is the interpolation function for your value type. For common types, you can use the built-in helper methods directly:
 
-```
+```csharp
 // Float interpolation
 new Tween<float>(
     from: 0f, to: 100f, duration: 1f, type: EaseType.QuadOut,
@@ -61,7 +61,7 @@ You can also use MathHelper.SmoothStep or Vect2.SmoothStep for smooth Hermite in
 
 ## Delays
 Delay execution for a specified duration:
-```
+```csharp
 yield return new WaitForSeconds(2f);          // 2 seconds (scaled by time scale)
 yield return new WaitForSecondsRealtime(2f);  // 2 real seconds (ignores time scale)
 yield return new WaitForFrames(30);           // 30 frames
@@ -71,7 +71,7 @@ yield return new Delay(0.5f);                 // Simple delay alias
 
 ## Conditionals
 Wait until a condition becomes true or false:
-```
+```csharp
 yield return new WaitUntil(() => isReady);                    // Wait until true
 yield return new WaitWhile(() => isAnimating);                // Wait while true
 yield return new WaitUntilOrTimeout(() => hasLoaded, 5f);     // Wait with timeout
@@ -79,7 +79,7 @@ yield return new WaitWhileOrTimeout(() => isProcessing, 3f);  // Wait while with
 ```
 
 **Waiting for Values**
-```
+```csharp
 // Wait for a non-null value
 var waitForPlayer = new WaitUntilNotNull<Player>(() => playerInstance);
 yield return waitForPlayer;
@@ -94,7 +94,7 @@ yield return waitForDeath;
 Tweens smoothly animate values over time with 33 easing functions.
 
 **Basic Tween**
-```
+```csharp
 var tween = new Tween<float>(
     from: 0f,
     to: 100f,
@@ -108,7 +108,7 @@ CoroutineManager.Instance.Run(tween);
 ```
 
 **Common Tween Types**
-```
+```csharp
 // Callback when complete
 var callbackTween = new CallbackTween<float>(
     from: 0f, to: 100f, duration: 1f, EaseType.QuadOut,
@@ -162,7 +162,7 @@ var speedTween = new SpeedTween<float>(
 Combine multiple coroutines into sequences or concurrent groups.
 
 **Sequence: Run one after another**
-```
+```csharp
 var sequence = new Sequence(
     new Tween<float>(0f, 100f, 1f, EaseType.QuadOut, Lerp, value => x = value),
     new Delay(0.5f),
@@ -174,7 +174,7 @@ CoroutineManager.Instance.Run(sequence);
 ```
 
 **Concurrent: Run all at once**
-```
+```csharp
 var concurrent = new Concurrent(
     new Tween<float>(0f, 100f, 1f, EaseType.QuadOut, Lerp, value => x = value),
     new Tween<float>(0f, 50f, 1.5f, EaseType.SineInOut, Lerp, value => y = value),
@@ -185,7 +185,7 @@ CoroutineManager.Instance.Run(concurrent);
 ```
 
 **Repeat: Run repeatedly**
-```
+```csharp
 Func<IEnumerator> tweenFactory = () => new Tween<float>(
     from: 0f, to: 100f, duration: 0.5f, EaseType.QuadOut,
     lerpFunc, onUpdate: value => x = value
@@ -202,7 +202,7 @@ CoroutineManager.Instance.Run(infinite);
 
 ## Time-Based Actions
 Execute actions at regular intervals.
-```
+```csharp
 // Every 1 second
 CoroutineManager.Instance.Run(new EverySeconds(1f, () => Console.WriteLine("Tick!")));
 
@@ -215,7 +215,7 @@ CoroutineManager.Instance.Run(new DelayCall(2f, () => Console.WriteLine("Delayed
 
 ## Waiting for Beacons
 Wait for events to be published through the Beacon system.
-```
+```csharp
 // Wait for any beacon on a topic
 var wait = new WaitForBeacon("PlayerDied");
 yield return wait;
@@ -246,7 +246,7 @@ Console.WriteLine("Three enemies killed!");
 
 ## Coroutine Handle
 Track and control running coroutines.
-```
+```csharp
 var handle = CoroutineManager.Instance.Run(MyCoroutine());
 
 // Check if running
@@ -267,7 +267,7 @@ IEnumerator WaitForIt()
 ```
 
 ## Stopping Coroutines
-```
+```csharp
 // Stop by handle
 handle.Stop();
 
@@ -294,7 +294,7 @@ Void provides 33 easing functions across multiple families:
 - Bounce (In, Out, InOut, OutIn)
 
 Use any easing type in a tween:
-```
+```csharp
 var tween = new Tween<float>(
     from: 0f,
     to: 100f,
