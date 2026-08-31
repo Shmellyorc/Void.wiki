@@ -23,7 +23,7 @@ These systems work together to enable full game modification.
 
 Mounts are virtual file systems that the AssetManager searches for files. When you request an asset, the AssetManager checks each mount in order until it finds the file.
 
-```
+```csharp
 [Request] textures/player.png
     |
     |
@@ -97,25 +97,25 @@ AssetManager.Instance.AddMountToStart(modPack1); // Lowest priority
 
 A mod pack follows the same virtual path structure as the base game.
 
-```
+```csharp
 MyMod.pack
 ├── textures/
-│   ├── player.png        ← Overrides base game player texture
+│   ├── player.png        <- Overrides base game player texture
 │   └── enemies/
-│       └── goblin.png    ← Overrides base game goblin
+│       └── goblin.png    <- Overrides base game goblin
 ├── sounds/
-│   └── jump.wav          ← Overrides base game jump sound
+│   └── jump.wav          <- Overrides base game jump sound
 ├── levels/
-│   └── level_01.ldtk     ← Overrides base game level
+│   └── level_01.ldtk     <- Overrides base game level
 └── config/
-    └── mod_settings.json  ← New file (not in base game)
+    └── mod_settings.json <- New file (not in base game)
 ```
 
 ### Loose File Structure
 
 The same structure applies to loose file mods.
 
-```
+```csharp
 MyMod/
 ├── textures/
 │   └── player.png
@@ -123,7 +123,7 @@ MyMod/
 │   └── jump.wav
 └── config/
 │   └── mod_settings.json
-└── MyMod.dll             ← Compiled code
+└── MyMod.dll              <- Compiled code
 ```
 
 ---
@@ -244,15 +244,15 @@ public class NewSystem : ISystem
 
 A mod with code follows this structure:
 
-```
+```csharp
 MyMod/
-├── MyMod.dll          ← Compiled code
+├── MyMod.dll          <- Compiled code
 ├── textures/
-│   └── enemy.png      ← Assets
+│   └── enemy.png      <- Assets
 ├── sounds/
-│   └── roar.wav       ← Assets
+│   └── roar.wav       <- Assets
 └── config/
-    └── settings.json   ← Assets
+    └── settings.json  <- Assets
 ```
 
 ### What Mods Can Do With Code
@@ -548,13 +548,13 @@ public class MyMod : IMod
 
 **Step 3: Build the mod**
 
-```bash
+```csharp
 dotnet build -c Release
 ```
 
 **Step 4: Package the mod**
 
-```bash
+```csharp
 void-packer build -c bin/Release/net10.0/ -o Output/ -n MyMod
 ```
 
@@ -580,7 +580,7 @@ AssetManager.Instance.AddMountToStart(modMount);
 
 Distribute the `.pack` and `.key` files. Users place them in the mods folder and the game loads them.
 
-```
+```csharp
 Game/
 ├── Game.exe
 ├── GameAssets.pack
