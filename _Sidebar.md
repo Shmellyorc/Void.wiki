@@ -14,7 +14,6 @@
 - [Coroutines](Coroutines)
 - [Logging](Logging)
 - [Math Library](Math-Library)
-  - [MathHelper](MathHelper)
   - [Vect2](Vect2)
   - [Vect3](Vect3)
   - [Vect4](Vect4)
@@ -37,6 +36,7 @@
 - [Instance Helper](Instance-Helper)
 
 ## Helpers
+- [MathHelper](MathHelper)
 - [FileHelper](FileHelper)
 - [HashHelper](HashHelper)
 - [JsonHelper](JsonHelper)
@@ -44,6 +44,16 @@
 - [TextHelper](TextHelper)
 - [SoundHelper](SoundHelper)
 - [AlignHelpers](AlignHelpers)
+
+## Extensions
+- [Enum Extensions](Enum-Extensions)
+- [String Extensions](String-Extensions)
+- [Int Extensions](Int-Extensions)
+- [Float Extensions](Float-Extensions)
+- [IEnumerable Extensions](IEnumerable-Extensions)
+- [Random Extensions](Random-Extensions)
+- [Sound Extensions](Sound-Extensions)
+- [Font Extensions](Font-Extensions)
 
 ## Reference
 - [API Reference](API-Reference)
