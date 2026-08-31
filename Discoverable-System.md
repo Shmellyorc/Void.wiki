@@ -1,5 +1,3 @@
-# Discoverable System
-
 The Discoverable System is a reflection-based discovery system that allows the engine to find and load types automatically at runtime. It is the foundation for mod support, plugin systems, and dynamic type registration.
 
 ---
