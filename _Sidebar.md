@@ -1,3 +1,4 @@
+
 # Void Engine
 
 ## Getting Started
@@ -36,6 +37,7 @@
 - [Discoverable System](Discoverable-System)
 
 ## Helpers
+- [CollisionHelper](CollisionHelper)  <!-- NEW -->
 - [MathHelper](MathHelper)
 - [FileHelper](FileHelper)
 - [HashHelper](HashHelper)
