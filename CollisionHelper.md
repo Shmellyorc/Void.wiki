@@ -283,6 +283,82 @@ Bounce a velocity off a surface with optional bounciness.
 Vect2 normal = CollisionHelper.GetCollisionNormal(ball, wall);
 ballVelocity = CollisionHelper.Reflect(ballVelocity, normal, 0.9f); // 90% bounce
 ```
+---
+
+## Full Example: Wall Collision
+
+Here's a complete, runnable example showing a rectangle (player) moving and colliding with walls using `MoveAndSlideRect`. It defines input actions for WASD / Arrow keys and draws the results with `PrimitiveBatcher`.
+
+```csharp
+using Void.Engine;
+using Void.Engine.Graphics;
+using Void.Engine.Helpers;
+using Void.Engine.Inputs.InputActions;
+using Void.Engine.Inputs.Keyboards;
+using Void.Engine.Systems;
+
+public class CollisionDemo : Game
+{
+    private Rect2 _player = new Rect2(100, 100, 32, 32);
+    private List<Rect2> _walls = new()
+    {
+        new Rect2(200, 100, 64, 128),
+        new Rect2(0, 400, 800, 32),  // Floor
+    };
+    private Vect2 _velocity = new Vect2(0, 0);
+    private float _speed = 200f;
+
+    public CollisionDemo(GameSettings settings) : base(settings) { }
+
+    protected override void OnEnter()
+    {
+        // Define input actions
+        InputAction.AddAction("MoveLeft").AddKey(KeyboardKey.A).AddKey(KeyboardKey.Left);
+        InputAction.AddAction("MoveRight").AddKey(KeyboardKey.D).AddKey(KeyboardKey.Right);
+        InputAction.AddAction("MoveUp").AddKey(KeyboardKey.W).AddKey(KeyboardKey.Up);
+        InputAction.AddAction("MoveDown").AddKey(KeyboardKey.S).AddKey(KeyboardKey.Down);
+    }
+
+    protected override void OnUpdate(FrameTime frameTime)
+    {
+        float dt = frameTime.DeltaTime;
+
+        var input = InputAction.GetState();
+
+        // Gather input
+        Vect2 move = Vect2.Zero;
+        if (input.IsHeld("MoveLeft")) move.X -= 1;
+        if (input.IsHeld("MoveRight")) move.X += 1;
+        if (input.IsHeld("MoveUp")) move.Y -= 1;
+        if (input.IsHeld("MoveDown")) move.Y += 1;
+
+        if (move.LengthSquared() > 0)
+            move = move.Normalized();
+
+        _velocity = move * _speed;
+
+        // Move and slide
+        _player.Position = CollisionHelper.MoveAndSlideRect(_player, _velocity * dt, _walls);
+    }
+
+    protected override void OnDraw(FrameTime frameTime)
+    {
+        var batcher = new PrimitiveBatcher();
+        batcher.Begin(SortMode.Immediate);
+
+        // Draw walls
+        foreach (var wall in _walls)
+            batcher.DrawRect(wall, Color.Red);
+
+        // Draw player
+        batcher.DrawRect(_player, Color.Blue);
+
+        batcher.End();
+    }
+
+    protected override void OnExit() { }
+}
+```
 
 ---
 
