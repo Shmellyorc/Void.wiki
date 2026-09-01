@@ -5,6 +5,14 @@ This guide will walk you through getting Void running on your machine. By the en
 
 That's it. Void handles everything else.
 
+## Installation
+
+Add Void.Engine to your project:
+
+```bash
+dotnet add package Void.Engine
+```
+
 ## Before You Start
 **SetAppCompany and SetAppName are required**
 
@@ -20,29 +28,36 @@ If you're not using application data, Void will create a folder inside your bin 
 Void requires a Content folder in your project root. This is where your assets live: images, sounds, fonts, levels, and shaders. The engine enforces this to keep your project clean and organized.
 
 If the folder doesn't exist, Void will throw an error. Create it manually:
-```csharp
+
+```bash
 mkdir Content
 ```
 
 If you prefer a different folder name, use SetContentRoot:
+
 ```csharp
 .SetContentRoot("MyAssets")
 ```
 
 **Important:** Always use a folder name, not a path. The content root should be relative to your application's root directory. Do not use absolute paths or traversal like "../MyAssets".
 
-## Clone the Repository (Optional)
+## Your First Program
 
-Only needed if you want to explore the examples or build Void locally:
-```csharp
-git clone https://github.com/shmellyorc/Void.git
-cd Void
+Create a new console project:
+
+```bash
+dotnet new console -n MyGame
+cd MyGame
 ```
 
-Otherwise, just reference Void.Engine in your own project.
+Add Void.Engine:
 
-## Your First Program
-Create a new console project. Add a reference to Void.Engine, then create a game class:
+```bash
+dotnet add package Void.Engine
+```
+
+Create a new class called MyGame.cs:
+
 ```csharp
 using Void.Engine;
 
@@ -73,6 +88,7 @@ public class MyGame : Game
 ```
 
 In your Program.cs:
+
 ```csharp
 using Void.Engine;
 
@@ -86,16 +102,19 @@ using var game = new MyGame(settings);
 game.Run();
 ```
 
-Run the project. A window will appear. That's it.
+Run the project:
 
-## What's Next?
-Explore the Examples folder:
+```bash
+dotnet run
+```
 
-- MiniPac: A primitive example to understand the basics
-- FlappyBirb: A full game using asset packing
-- Scavengers: A complete roguelite survival game that uses almost every feature of Void
+A window will appear. That's it.
 
-Browse the Wiki for deeper dives into each system.
+## Examples
+
+If you want to see Void in action, check out the examples in the [GitHub repository](https://github.com/Shmellyorc/Void/tree/master/Examples):
+- **FlappyBirb**: A full game using asset packing
+- **Scavengers**: A complete roguelite survival game that uses almost every feature of Void
 
 ---
 
