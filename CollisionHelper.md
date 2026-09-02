@@ -307,6 +307,7 @@ public class CollisionDemo : Game
     };
     private Vect2 _velocity = new Vect2(0, 0);
     private float _speed = 200f;
+    private PrimitiveBatcher _batcher;
 
     public CollisionDemo(GameSettings settings) : base(settings) { }
 
@@ -317,6 +318,8 @@ public class CollisionDemo : Game
         InputAction.AddAction("MoveRight").AddKey(KeyboardKey.D).AddKey(KeyboardKey.Right);
         InputAction.AddAction("MoveUp").AddKey(KeyboardKey.W).AddKey(KeyboardKey.Up);
         InputAction.AddAction("MoveDown").AddKey(KeyboardKey.S).AddKey(KeyboardKey.Down);
+
+        _batcher = new PrimitiveBatcher();
     }
 
     protected override void OnUpdate(FrameTime frameTime)
@@ -343,20 +346,22 @@ public class CollisionDemo : Game
 
     protected override void OnDraw(FrameTime frameTime)
     {
-        var batcher = new PrimitiveBatcher();
-        batcher.Begin(SortMode.Immediate);
+        _batcher.Begin(SortMode.Immediate);
 
         // Draw walls
         foreach (var wall in _walls)
             batcher.DrawRect(wall, Color.Red);
 
         // Draw player
-        batcher.DrawRect(_player, Color.Blue);
+        _batcher.DrawRect(_player, Color.Blue);
 
-        batcher.End();
+        _batcher.End();
     }
 
-    protected override void OnExit() { }
+    protected override void OnExit()
+    {
+        _batcher.Dispose();
+    }
 }
 ```
 
