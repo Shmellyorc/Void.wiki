@@ -77,7 +77,7 @@ if (CollisionHelper.LineRect(start, end, wall))
 
 ## Distance Checks
 
-Distance checks are useful for AI and proximity detection without doing full collision tests.
+Distance checks are useful and proximity detection without doing full collision tests.
 
 ```csharp
 // Distance between two rectangles
