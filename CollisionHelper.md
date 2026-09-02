@@ -291,23 +291,26 @@ Here's a complete, runnable example showing a rectangle (player) moving and coll
 
 ```csharp
 using Void.Engine;
-using Void.Engine.Graphics;
 using Void.Engine.Helpers;
+using Void.Engine.Graphics;
 using Void.Engine.Inputs.InputActions;
 using Void.Engine.Inputs.Keyboards;
 using Void.Engine.Systems;
 
-public class CollisionDemo : Game
+public sealed class CollisionDemo : Game
 {
-    private Rect2 _player = new Rect2(100, 100, 32, 32);
-    private List<Rect2> _walls = new()
-    {
-        new Rect2(200, 100, 64, 128),
-        new Rect2(0, 400, 800, 32),  // Floor
-    };
-    private Vect2 _velocity = new Vect2(0, 0);
-    private float _speed = 200f;
+    private const float Speed = 200f;
+
+    private readonly List<Rect2> _walls =
+    [
+        new Rect2(200, 100, 64, 128), // Wall
+        new Rect2(0, 400, 800, 32),   // Floor
+    ];
+
+    private Rect2 _player = new(100, 100, 32, 32);
+    private Vect2 _velocity = Vect2.Zero;
     private PrimitiveBatcher _batcher;
+    private Camera _camera;
 
     public CollisionDemo(GameSettings settings) : base(settings) { }
 
@@ -319,6 +322,8 @@ public class CollisionDemo : Game
         InputAction.AddAction("MoveUp").AddKey(KeyboardKey.W).AddKey(KeyboardKey.Up);
         InputAction.AddAction("MoveDown").AddKey(KeyboardKey.S).AddKey(KeyboardKey.Down);
 
+        // Initialize Camera and batcher
+        _camera = new Camera();
         _batcher = new PrimitiveBatcher();
     }
 
@@ -338,22 +343,25 @@ public class CollisionDemo : Game
         if (move.LengthSquared() > 0)
             move = move.Normalized();
 
-        _velocity = move * _speed;
+        _velocity = move * Speed;
 
         // Move and slide
         _player.Position = CollisionHelper.MoveAndSlideRect(_player, _velocity * dt, _walls);
+
+        // Update Camera
+        _camera.Position = _player.Position + _player.Size / 2;
     }
 
     protected override void OnDraw(FrameTime frameTime)
     {
-        _batcher.Begin(SortMode.Immediate);
+        _batcher.Begin(SortMode.Immediate, camera: _camera);
 
         // Draw walls
         foreach (var wall in _walls)
-            batcher.DrawRect(wall, Color.Red);
+            _batcher.DrawRect(wall.Position, wall.Size, Color.Red);
 
         // Draw player
-        _batcher.DrawRect(_player, Color.Blue);
+        _batcher.DrawRect(_player.Position, _player.Size, Color.Blue);
 
         _batcher.End();
     }
