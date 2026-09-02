@@ -7,7 +7,13 @@ That's it. Void handles everything else.
 
 ## Installation
 
-Add Void.Engine to your project:
+### Install the Project Template
+
+```bash
+dotnet new install Void.Templates
+```
+
+### Add Void.Engine to your project (if not using the template)
 
 ```bash
 dotnet add package Void.Engine
@@ -41,22 +47,83 @@ If you prefer a different folder name, use SetContentRoot:
 
 **Important:** Always use a folder name, not a path. The content root should be relative to your application's root directory. Do not use absolute paths or traversal like "../MyAssets".
 
-## Your First Program
+## Your First Program (Using the Template)
 
-Create a new console project:
+### 1. Install the template (if you haven't already)
+
+```bash
+dotnet new install Void.Templates
+```
+
+### 2. Create a new game
+
+```bash
+dotnet new voidgame -n MyGame
+cd MyGame
+```
+
+Or use the current folder:
+
+```bash
+mkdir MyGame
+cd MyGame
+dotnet new voidgame
+```
+
+### 3. Run your game
+
+```bash
+dotnet run
+```
+
+A window will appear. That's it.
+
+### Customizing Your Game
+
+When creating a new game, you can specify:
+
+```bash
+dotnet new voidgame -n MyGame --appCompany MyStudio --appTitle "My Game"
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `-n, --name` | The project name | Current folder name |
+| `--appCompany` | The company name (used for AppData folders) | `MyCompany` |
+| `--appTitle` | The display title of the game window | `My Game` |
+| `--TargetFrameworkOverride` | Overrides the target framework | `net10.0` |
+
+### What You Get
+
+The template generates a complete, runnable game project with:
+
+- `Program.cs` — Entry point with game settings
+- `MyGameGame.cs` — Main game class with `OnEnter`, `OnUpdate`, `OnDraw`, `OnExit`
+- `Content/` — Folder for your assets
+- Pre-configured `.csproj` with `Void.Engine` reference
+
+---
+
+## Manual Setup (Without Template)
+
+If you prefer to set up manually instead of using the template:
+
+### 1. Create a new console project
 
 ```bash
 dotnet new console -n MyGame
 cd MyGame
 ```
 
-Add Void.Engine:
+### 2. Add Void.Engine
 
 ```bash
 dotnet add package Void.Engine
 ```
 
-Create a new class called MyGame.cs:
+### 3. Create your game class
+
+Create a new class called `MyGame.cs`:
 
 ```csharp
 using Void.Engine;
@@ -87,7 +154,7 @@ public class MyGame : Game
 }
 ```
 
-In your Program.cs:
+### 4. Update Program.cs
 
 ```csharp
 using Void.Engine;
@@ -102,13 +169,15 @@ using var game = new MyGame(settings);
 game.Run();
 ```
 
-Run the project:
+### 5. Run your game
 
 ```bash
 dotnet run
 ```
 
 A window will appear. That's it.
+
+---
 
 ## Examples
 
