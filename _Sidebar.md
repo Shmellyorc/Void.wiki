@@ -36,6 +36,7 @@
 - [Map Loading](LDtk-Map-Loading)
 - [Levels & Layers](LDtk-Levels-Layers)
 - [Entities](LDtk-Entities)
+- [Entity References](LDtk-EntityRef)
 - [Tilesets](LDtk-Tilesets)
 - [Settings](LDtk-Settings)
 - [Neighbours](LDtk-Neighbours)
