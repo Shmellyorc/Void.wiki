@@ -2,17 +2,32 @@ CollisionHelper provides a complete suite of collision detection and resolution 
 
 ---
 
-## Why CollisionHelper?
-
+### Why CollisionHelper?
 Collision is one of the most common and error-prone parts of game development. CollisionHelper centralizes all collision logic in one place, making it easy to:
 
-- **Detect** when shapes overlap
-- **Resolve** overlaps by pushing objects apart
-- **Prevent** tunneling with swept collisions
-- **Raycast** for line-of-sight and aiming
-- **Slide** along walls with move-and-slide
+- Detect when shapes overlap
+- Resolve overlaps by pushing objects apart
+- Prevent tunneling with swept collisions
+- Raycast for line-of-sight and aiming
+- Slide along walls with move-and-slide
+- All methods use `Rect2` and `Vect2` - no separate `Circle` struct is needed.
 
-All methods use `Rect2` and `Vect2` - no separate `Circle` struct is needed.
+### The "Static Toolbox" Philosophy
+Unlike monolithic `CollisionWorld` or `PhysicsManager` classes, `CollisionHelper` is intentionally designed as a **stateless, static utility class**. 
+
+Most engines force you into a rigid spatial tree, quadtree, or a massive entity list just to check if two objects overlap. This means your game allocates massive amounts of memory upfront just for "potential" collisions, and spends CPU cycles updating a hierarchy even when nothing is touching. 
+
+By keeping `CollisionHelper` as a pure-math static class, we avoid all that overhead. When you call a function like `RectRect`, you are doing a handful of stack-allocated comparisons that return an instant answer. You don't need to initialize a manager, you don't need to worry about memory allocation, and you get **O(1) performance** regardless of how many entities are in your scene.
+
+This keeps the system incredibly fast, lightweight, and flexible. It doesn't force a specific data structure onto your game; it just provides a toolbox of pure math functions that you can call whenever you need them.
+
+### The KISS Principle
+We follow the **KISS (Keep It Simple, Stupid)** principle here. Because the system is loose, the game developer is in complete control:
+- Want to do a quick line-of-sight check for an NPC? Call `LineRect`.
+- Want to test if a bullet hits a circle? Call `CircleCircle`.
+- Don't need physics this frame? Don't call anything. There is zero engine overhead.
+
+Because it relies purely on `Vect2` and `Rect2` structs, it is exceptionally fast (often running in microseconds), entirely zero-GC, and scales perfectly with the specific needs of your game.
 
 ---
 
