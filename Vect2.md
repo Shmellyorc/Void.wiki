@@ -259,19 +259,6 @@ float angle = direction.AngleTo(new Vect2(0f, 1f));  // PI/2
 
 ---
 
-## Implicit Conversions
-
-`Vect2` can be implicitly converted to and from SFML vector types.
-
-```csharp
-SFVector2f sfmlVec = new SFVector2f(10f, 20f);
-Vect2 v = sfmlVec;  // Implicit conversion
-
-SFVector2f sfmlVec2 = v;  // Implicit conversion
-```
-
----
-
 ## Summary
 
 | Method | Description |
