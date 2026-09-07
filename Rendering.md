@@ -40,17 +40,19 @@ _batcher.DrawBypassAtlas(texture, position, Color.White);
 
 ## PrimitiveBatcher
 The PrimitiveBatcher handles shapes like rectangles, circles, lines, and polygons.
+
+In your OnEnter method:
 ```csharp
-var primitiveBatcher = new PrimitiveBatcher();
+_batch = new PrimitiveBatcher();
 ```
 
-Draw shapes:
+Draw shapes, in OnDraw:
 ```csharp
-primitiveBatcher.Begin(SortMode.BackToFront);
-primitiveBatcher.DrawRect(new Vect2(100, 100), new Vect2(200, 150), Color.Red);
-primitiveBatcher.DrawCircleOutline(new Vect2(300, 300), 50, Color.Blue, 32);
-primitiveBatcher.DrawLine(new Vect2(0, 0), new Vect2(100, 100), Color.Green);
-primitiveBatcher.End();
+_batch.Begin(SortMode.BackToFront);
+_batch.DrawRect(new Vect2(100, 100), new Vect2(200, 150), Color.Red);
+_batch.DrawCircleOutline(new Vect2(300, 300), 50, Color.Blue, 32);
+_batch.DrawLine(new Vect2(0, 0), new Vect2(100, 100), Color.Green);
+_batch.End();
 ```
 
 ## Cameras
