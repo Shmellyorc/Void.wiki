@@ -109,9 +109,9 @@ The default value is 10 moves per frame, which provides a good balance between d
 
 ```csharp
 GameSettings.Instance
-    .SetAtlasDefragMovesPerFrame(5);   // Conservative, minimal frame impact
-    .SetAtlasDefragMovesPerFrame(20);  // Faster defrag, slight frame impact
-    .SetAtlasDefragMovesPerFrame(100); // Maximum allowed, use only if you know what you're doing
+    .SetAtlasDefragMovesPerFrame(5)    // Conservative, minimal frame impact
+    .SetAtlasDefragMovesPerFrame(20)   // Faster defrag, slight frame impact
+    .SetAtlasDefragMovesPerFrame(100) // Maximum allowed, use only if you know what you're doing
 ```
 
 You can also call ProcessPendingDefragMoves manually at specific times, such as during loading screens or scene transitions, to complete defragmentation faster without affecting gameplay.
