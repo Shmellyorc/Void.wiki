@@ -54,9 +54,8 @@ primitiveBatcher.End();
 ```
 
 ## Cameras
-```csharp
 Cameras control what part of the game world is visible. They handle position, zoom, and bounds.
-
+```csharp
 var camera = new Camera();
 camera.Position = new Vect2(100, 100);
 camera.Zoom = 2.0f;
@@ -68,9 +67,10 @@ Cameras are cheap to create and switch between. Creating a new Camera instance o
 Pass the camera to Begin:
 ```csharp
 batcher.Begin(SortMode.BackToFront, BlendMode.Alpha, camera);
+```
 
 Convert between screen and world coordinates:
-
+```csharp
 var worldPos = camera.ScreenToWorld(mouseScreenPos);
 var screenPos = camera.WorldToScreen(entityPosition);
 ```
