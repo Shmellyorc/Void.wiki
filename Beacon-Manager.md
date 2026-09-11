@@ -1,5 +1,3 @@
-# Beacon Manager
-
 The `BeaconManager` is Void's pub/sub system. It lets one system announce that something happened without knowing who's listening, and lets any number of other systems react without knowing who fired.
 
 It's a topic table and a callback list. Nothing else.
