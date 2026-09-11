@@ -1,3 +1,5 @@
+# Beacon Manager
+
 The `BeaconManager` is Void's pub/sub system. It lets one system announce that something happened without knowing who's listening, and lets any number of other systems react without knowing who fired.
 
 It's a topic table and a callback list. Nothing else.
@@ -113,7 +115,7 @@ Internally an enum topic is converted to its name and hashed the same way a stri
 
 ## The Handle
 
-Subscribers don't receive a raw `object[]`. They receive a `BeaconHandle` — a readonly struct carrying the topic and the payload array, with two accessors.
+Subscribers don't receive a raw `object[]`. They receive a `BeaconHandle`, a readonly struct carrying the topic and the payload array, with two accessors.
 
 ### `Get<TData>(int index)`
 
@@ -302,7 +304,7 @@ Beacon is loosely typed. You can get the index or the type wrong and nothing tel
 // Publisher
 BeaconManager.Instance.Publish(GameBeacons.PlayerDied, position, score);
 
-// Subscriber — wrong type
+// Subscriber, wrong type
 var player = handle.Get<Player>(0);   // returns default, silently
 ```
 
@@ -323,7 +325,7 @@ Beacon is deliberately small. It does **not** provide:
 - History or replay
 - "Before" and "after" hooks
 
-If you need any of these, build them on top of Beacon. The manager does not prevent it — it simply does not do it for you, so that every project doesn't pay for features most projects don't need.
+If you need any of these, build them on top of Beacon. The manager does not prevent it. It simply does not do it for you, so that every project doesn't pay for features most projects don't need.
 
 ---
 
