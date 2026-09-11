@@ -29,7 +29,7 @@
 - [Save System](Save-System)
 - [Pathfinding](Pathfinding)
 - [Extensibility](Extensibility)
-- [Beacon Event System](Beacon-Event-System)
+- [Beacon Manager](Beacon-Manager)
 
 ## LDtk Integration
 - [Overview](LDtk-Overview)
