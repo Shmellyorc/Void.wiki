@@ -1,81 +1,59 @@
-Void was built to be extended, not just used. Every major system exposes interfaces and base classes that you can replace, customize, or ignore entirely.
+# Extensibility
 
-## The Philosophy
-**Extend, don't modify.**
+VOID was built around **extend, don't modify**.
 
-You should never have to modify Void's internal code to make it do what you want. This matters for several reasons:
-- **Upgrades are safe**: You can update Void without losing your customizations
-- **Your code stays clean**: Your game logic stays separate from engine code
-- **Collaboration is easier**: Multiple developers can extend different systems independently
-- **Debugging is simpler**: Engine bugs can be reported without your custom code getting in the way
+The goal is to let your game replace important behavior without forking the engine.
 
-## What You Can Extend
-Every major system in Void exposes an extension point:
-- **IAsset**: Define new asset types. Load custom models, encrypted data, or proprietary formats. Register them with the AssetManager and load them the same way as built-in assets.
-- **IMount**: Add custom asset sources. Read assets from network drives, cloud storage, proprietary archives, or any other source. Mounts are searched in priority order.
-- **IAtlasPacker**: Plug in your own texture packing algorithm. The engine ships with Guillotine and Skyline packers, but you can implement your own for specific packing needs.
-- **ILogSink**: Send logs anywhere. Write to databases, remote servers, custom file formats, or any other destination. Sinks run on the background logging thread.
-- **IBatcher**: Custom rendering logic. Replace the sprite or primitive batcher with your own implementation for specialized rendering.
-- **IRenderTarget**: Custom render surfaces. Create render targets for specific use cases beyond the built-in texture render target.
-- **ContentTypeWriterReader<T>**: Any save data type. The save system handles encryption, compression, manifest verification, and atomic writes automatically.
+## Common Extension Points
 
-## How It Works
+| Area | Extension Point | Use It For |
+|---|---|---|
+| Graphics backend | `IRendererBackend` | Vulkan, Direct3D, another OpenGL backend, custom renderer |
+| GPU device/resources | `IGraphicsDevice` and graphics resource interfaces | Backend-specific buffers, textures, shaders, targets |
+| Assets | `IAsset` | New asset types |
+| Asset sources | `IMount` | Network, custom archives, generated content, mod folders |
+| Atlas packing | `IAtlasPacker` | Different rectangle packing strategy |
+| Logging | `ILogSink` | Database, telemetry, remote logs, custom format |
+| Batching | `IBatcher` / `BaseBatcher` | Specialized draw collection |
+| Render targets | `IRenderTarget` | Custom render-surface behavior |
+| Save data | `ContentTypeWriterReader<T>` | Custom serialized types |
+| Type discovery | `[Discoverable]` | Registries, tools, gameplay modules, plugin systems |
 
-You implement the interface, register it with the engine, and Void handles the rest.
+## Custom Renderer
+
+Register a renderer without changing VOID:
 
 ```csharp
-// Replace the atlas packer
-GameSettings.Instance.SetAtlasPacker(typeof(MyPacker));
-
-// Add a custom mount
-AssetManager.Instance.AddMountToStart(new CloudMount());
-
-// Register a new asset type
-AssetManager.Instance.RegisterAssetType<MyAsset>(
-    new[] { ".myext" },
-    (id, data, tag) => new MyAsset(id, data, tag)
-);
-
-// Add a custom log sink
-Logger.Instance.AddSink(new DatabaseSink());
-
-// Replace the save system with custom serialization
-public class MySaveSystem : ContentTypeWriterReader<MyData>
-{
-    protected override void Write(MyData data, ContentWriter writer)
-    {
-        writer.Write(data.Name);
-        writer.Write(data.Score);
-    }
-
-    protected override MyData Read(ContentReader reader)
-    {
-        return new MyData
-        {
-            Name = reader.ReadString(),
-            Score = reader.ReadInt32()
-        };
-    }
-}
+var settings = GameSettings.Instance
+    .SetRenderer(() => new MyRenderer())
+    .Build();
 ```
 
-No engine code modification. No forking the repo. No fighting the framework. Just clean, simple extension points that work the way you need them to.
+A backend implements `IRendererBackend`, provides an `IGraphicsDevice`, and receives `IRendererContext` during initialization.
 
-## Example: Custom Asset Type
+See [Custom Renderers](Custom-Renderers) for the complete practical guide.
 
-Create a class that implements IAsset:
+## Custom Asset Type
+
+Implement `IAsset`, then register the file extensions and factory with `AssetManager`.
+
+Example shape:
 
 ```csharp
-public class MyAsset : IAsset
+public sealed class DialogueAsset : IAsset
 {
     public uint Id { get; }
     public string Tag { get; }
     public byte[] Data { get; }
+
     public bool IsValid { get; private set; }
     public AssetType Type => AssetType.Normal;
     public DateTime LastAccessTime { get; private set; }
 
-    public MyAsset(uint id, byte[] data, string tag)
+    public DialogueAsset(
+        uint id,
+        byte[] data,
+        string tag)
     {
         Id = id;
         Data = data;
@@ -85,193 +63,195 @@ public class MyAsset : IAsset
 
     public void Load()
     {
-        // Parse data, load into memory
+        // Parse Data.
+        LastAccessTime = DateTime.Now;
         IsValid = true;
     }
 
     public void Unload()
     {
-        // Release memory
         IsValid = false;
     }
 
     public void Dispose()
     {
-        // Clean up resources
+        Unload();
     }
 }
 ```
 
-Register it with the asset manager:
+Register it:
 
 ```csharp
-AssetManager.Instance.RegisterAssetType<MyAsset>(
-    new[] { ".myasset", ".mya" },
-    (id, data, tag) => new MyAsset(id, data, tag)
-);
+AssetManager.Instance.RegisterAssetType<DialogueAsset>(
+    new[] { ".dialogue" },
+    (id, data, tag) =>
+        new DialogueAsset(id, data, tag));
 ```
 
-Load it like any other asset:
+Load it normally:
 
 ```csharp
-var myAsset = AssetManager.Instance.Load<MyAsset>("data.myasset");
+var dialogue =
+    AssetManager.Instance.Load<DialogueAsset>(
+        "Dialogue/intro.dialogue");
 ```
 
-## Example: Custom Mount
+## Custom Asset Mount
 
-Create a class that implements IMount:
+An `IMount` supplies files to `AssetManager`.
 
 ```csharp
-public class CloudMount : IMount
+public sealed class MemoryMount : IMount
 {
-    public bool HasFile(string path)
-    {
-        // Check if file exists in cloud storage
-    }
+    private readonly Dictionary<string, byte[]> _files = new();
 
-    public byte[] ReadFile(string path)
-    {
-        // Download file from cloud storage
-    }
+    public string Name => "Memory";
+
+    public bool HasFile(string virtualPath)
+        => _files.ContainsKey(virtualPath);
+
+    public byte[] ReadFile(string virtualPath)
+        => _files.TryGetValue(virtualPath, out var data)
+            ? data
+            : throw new FileNotFoundException(virtualPath);
 }
 ```
 
-Add it to the asset manager:
+Put it at the front of the search order:
 
 ```csharp
-AssetManager.Instance.AddMountToStart(new CloudMount());
+AssetManager.Instance.AddMountToStart(
+    new MemoryMount());
 ```
 
-## Example: Custom Atlas Packer
+Mount order matters. The first mount containing a requested virtual path wins.
 
-Create a class that implements IAtlasPacker:
+## Custom Atlas Packer
 
 ```csharp
-public class MyPacker : IAtlasPacker
+public sealed class MyPacker : IAtlasPacker
 {
-    public int UsedSpace { get; }
-    public int TotalSpace { get; }
-    public float Fragmentation { get; }
-
-    public bool TryPack(int width, int height, out Rect2 packedRect)
+    public bool TryPack(
+        int width,
+        int height,
+        out Rect2 packedRect)
     {
-        // Your custom packing logic
+        packedRect = default;
+        return false;
     }
 
     public void Free(Rect2 rect)
     {
-        // Mark space as free
     }
 
     public List<(Rect2 OldRect, Rect2 NewRect)> Defrag()
     {
-        // Repack textures, return moves
+        return [];
     }
 
     public void Clear()
     {
-        // Reset packer state
     }
+
+    public float Fragmentation => 0f;
+    public int UsedSpace => 0;
+    public int TotalSpace => 0;
 }
 ```
 
-Set it in GameSettings:
+Select it:
 
 ```csharp
-GameSettings.Instance.SetAtlasPacker(typeof(MyPacker));
+GameSettings.Instance
+    .SetAtlasPacker(typeof(MyPacker));
 ```
 
-## Example: Custom Log Sink
-
-Create a class that implements ILogSink:
+## Custom Log Sink
 
 ```csharp
-public class DatabaseSink : ILogSink
+public sealed class DatabaseSink : ILogSink
 {
     public void Write(LogEntry entry)
     {
-        var json = JsonSerializer.Serialize(entry);
-        // Send to database
+        // Store or forward the entry.
     }
 }
 ```
 
-Add it to the logger:
+Register it:
 
 ```csharp
-Logger.Instance.AddSink(new DatabaseSink());
+Logger.Instance.AddSink(
+    new DatabaseSink());
 ```
 
-## Example: Custom Save Data
+## Discover Your Own Systems
 
-Create a save system for your specific data type:
+The discovery helper does not require a VOID-specific plugin interface.
+
+Define an interface that belongs to your game:
 
 ```csharp
-public class PlayerSaveSystem : ContentTypeWriterReader<PlayerSaveData>
+public interface IGameplayModule
 {
-    protected override void Write(PlayerSaveData data, ContentWriter writer)
-    {
-        writer.Write(data.Name);
-        writer.Write(data.Level);
-        writer.Write(data.Position);
-        writer.WriteObject(data.Inventory);
-    }
-
-    protected override PlayerSaveData Read(ContentReader reader)
-    {
-        return new PlayerSaveData
-        {
-            Name = reader.ReadString(),
-            Level = reader.ReadInt32(),
-            Position = reader.ReadVect2(),
-            Inventory = reader.ReadObject<List<Item>>()
-        };
-    }
+    void Initialize();
 }
 ```
 
-Use it with the save system:
+Implement it:
 
 ```csharp
-var saveSystem = new PlayerSaveSystem("my-secret-key");
-saveSystem.TrySave("player.sav", data, out var error);
-```
-
-## Discovery System
-
-Void includes a discovery system that automatically finds and loads your extensions at runtime. Mark your class as discoverable:
-
-```csharp
-[Discoverable(Name = "MyMod", Category = "Gameplay")]
-public class MyMod : IMod
+[Discoverable(
+    Name = "Weather",
+    Category = "Gameplay",
+    Priority = 10)]
+public sealed class WeatherModule : IGameplayModule
 {
-    // Your mod implementation
+    public void Initialize()
+    {
+    }
 }
 ```
 
-Find all discoverable types:
+Find all matching modules:
 
 ```csharp
-List<Type> mods = DiscoverableHelper.FindAll<IMod>();
+IReadOnlyList<Type> moduleTypes =
+    DiscoverableHelper.FindAll<IGameplayModule>();
 ```
 
-Or find a specific one:
+Create them:
 
 ```csharp
-Type mod = DiscoverableHelper.FindSingleByName<IMod>("MyMod");
+foreach (Type type in moduleTypes)
+{
+    IGameplayModule module =
+        InstanceHelper.CreateInstanceFromType<IGameplayModule>(
+            type,
+            null);
+
+    module?.Initialize();
+}
 ```
 
-## Extension Points Summary
+This is useful for registries and plugin-style systems without coupling those systems to VOID internals.
 
-| System | Interface/Base Class | Registration Method |
-|--------|---------------------|---------------------|
-| Asset Types | IAsset | AssetManager.RegisterAssetType<T>() |
-| Asset Sources | IMount | AssetManager.AddMountToStart() |
-| Atlas Packing | IAtlasPacker | GameSettings.SetAtlasPacker() |
-| Logging | ILogSink | Logger.AddSink() |
-| Rendering | IBatcher | (Custom batcher implementation) |
-| Render Targets | IRenderTarget | RenderTarget.Get() / Return() |
-| Save Data | ContentTypeWriterReader<T> | (Instantiate and use) |
+See [Discoverable System](Discoverable-System) and [Instance Helper](Instance-Helper).
+
+## No Engine Fork Required
+
+The intended pattern is:
+
+```text
+VOID interface / extension point
+        ↓
+your implementation
+        ↓
+registration through the public API
+```
+
+Keep your project-specific behavior in your project. That makes engine updates much easier to take.
 
 ---
 

@@ -1,168 +1,262 @@
 # Rendering
-Void's rendering system uses batched rendering to achieve high performance. Instead of drawing each sprite or primitive individually, the system collects all draw commands, sorts them efficiently, and sends them to the GPU in as few draw calls as possible.
 
-## SpriteBatcher
-The SpriteBatcher handles rendering sprites, textures, and text. Create one instance and reuse it throughout your game's lifetime.
+VOID uses a renderer-neutral batching layer. Normal game code draws with `SpriteBatcher`, `PrimitiveBatcher`, textures, shaders, cameras, and render targets without talking directly to OpenGL or SDL.
 
-In your OnEnter method:
+The built-in graphics backend uses **Silk.NET.OpenGL**. SDL3 owns the native window/platform layer internally.
+
+If you want to replace the graphics backend itself, see [Custom Renderers](Custom-Renderers).
+
+## Built-in OpenGL Renderer
+
+No renderer setup is required for normal use.
+
 ```csharp
-_batcher = new SpriteBatcher();
+var settings = GameSettings.Instance
+    .SetAppCompany("MyStudio")
+    .SetAppName("MyGame")
+    .Build();
 ```
 
-In your OnDraw method:
+If no custom renderer is registered, VOID creates its built-in OpenGL backend.
+
+The requested OpenGL version can be changed:
+
+```csharp
+GameSettings.Instance.SetOpenGLVersion(3, 3);
+```
+
+The built-in default is OpenGL 3.3 Core.
+
+## SpriteBatcher
+
+Create a batcher once and reuse it:
+
+```csharp
+private SpriteBatcher _batcher;
+
+protected override void OnEnter()
+{
+    _batcher = new SpriteBatcher();
+}
+```
+
+Draw inside `OnDraw`:
+
 ```csharp
 _batcher.Begin(SortMode.BackToFront);
+
 _batcher.Draw(texture, new Vect2(100, 100), Color.White);
-_batcher.Draw(texture, new Rect2(200, 200, 64, 64), Color.Red, 0.5f, 
-    new Vect2(2, 2), new Vect2(32, 32), TextureEffects.None, 0.5f);
+
+_batcher.Draw(
+    texture,
+    new Rect2(200, 200, 64, 64),
+    Color.Red,
+    rotation: 0.5f,
+    scale: new Vect2(2, 2),
+    origin: new Vect2(32, 32),
+    effects: TextureEffects.None,
+    depth: 0.5f);
+
 _batcher.End();
 ```
 
-In your OnExit method:
+Dispose it when your game exits:
+
 ```csharp
-_batcher?.Dispose();
+protected override void OnExit()
+{
+    _batcher?.Dispose();
+}
 ```
 
-**Important:** Never create a new batcher per draw call. Create one, reuse it, and dispose it when your game exits.
-
 ## Draw vs DrawBypassAtlas
-Use Draw for textures loaded through the AssetManager. These textures are automatically packed into the atlas for optimal performance.
 
-Use DrawBypassAtlas for textures created at runtime, such as render targets, procedurally generated textures, or any texture not loaded through the AssetManager. Drawing these through the standard Draw method will fill up the atlas manager quickly and cause unnecessary evictions.
+Use normal `Draw` for ordinary texture assets. VOID can pack those into the texture atlas.
 
 ```csharp
-var renderTarget = RenderTarget.Get(256, 256);
-// ... render to target ...
-var texture = renderTarget.GetTexture();
+var player = AssetManager.Instance.Load<Texture>("Graphics/player.png");
 
-_batcher.DrawBypassAtlas(texture, position, Color.White);
+_batcher.Begin();
+_batcher.Draw(player, position, Color.White);
+_batcher.End();
+```
+
+Use `DrawBypassAtlas` when the texture should be submitted directly instead of being packed, such as a render-target texture or a runtime/procedural texture:
+
+```csharp
+var target = RenderTarget.Get(256, 256);
+
+// ... render into target ...
+
+_batcher.Begin();
+_batcher.DrawBypassAtlas(target.GetTexture(), Vect2.Zero, Color.White);
+_batcher.End();
+
+RenderTarget.Return(target);
 ```
 
 ## PrimitiveBatcher
-The PrimitiveBatcher handles shapes like rectangles, circles, lines, and polygons.
 
-In your OnEnter method:
-```csharp
-_batch = new PrimitiveBatcher();
-```
+`PrimitiveBatcher` is for geometry such as lines, rectangles, circles, and polygons.
 
-Draw shapes, in OnDraw:
 ```csharp
-_batch.Begin(SortMode.BackToFront);
-_batch.DrawRect(new Vect2(100, 100), new Vect2(200, 150), Color.Red);
-_batch.DrawCircleOutline(new Vect2(300, 300), 50, Color.Blue, 32);
-_batch.DrawLine(new Vect2(0, 0), new Vect2(100, 100), Color.Green);
-_batch.End();
+private PrimitiveBatcher _primitives = new();
+
+protected override void OnDraw(FrameTime frameTime)
+{
+    _primitives.Begin(SortMode.BackToFront);
+
+    _primitives.DrawRect(
+        new Vect2(100, 100),
+        new Vect2(200, 150),
+        Color.Red);
+
+    _primitives.DrawLine(
+        new Vect2(0, 0),
+        new Vect2(100, 100),
+        Color.Green);
+
+    _primitives.DrawCircleOutline(
+        new Vect2(300, 300),
+        50,
+        Color.Blue,
+        32);
+
+    _primitives.End();
+}
 ```
 
 ## Cameras
-Cameras control what part of the game world is visible. They handle position, zoom, and bounds.
+
+A `Camera` transforms between game-world coordinates and the render surface.
+
 ```csharp
-var camera = new Camera();
-camera.Position = new Vect2(100, 100);
-camera.Zoom = 2.0f;
-camera.Bounds = new Rect2(0, 0, 1000, 1000);
+var camera = new Camera
+{
+    Position = new Vect2(100, 100),
+    Zoom = 2f,
+    Bounds = new Rect2(0, 0, 1000, 1000)
+};
 ```
 
-Cameras are cheap to create and switch between. Creating a new Camera instance or switching cameras mid-frame has minimal performance impact. You can use multiple cameras for split-screen effects, UI rendering, or minimaps without worrying about overhead.
+Use it when beginning a batch:
 
-Pass the camera to Begin:
 ```csharp
-batcher.Begin(SortMode.BackToFront, BlendMode.Alpha, camera);
+_batcher.Begin(
+    SortMode.BackToFront,
+    BlendMode.Alpha,
+    camera);
 ```
 
-Convert between screen and world coordinates:
+Coordinate conversion:
+
 ```csharp
-var worldPos = camera.ScreenToWorld(mouseScreenPos);
-var screenPos = camera.WorldToScreen(entityPosition);
+Vect2 world = camera.ScreenToWorld(mousePosition);
+Vect2 screen = camera.WorldToScreen(entityPosition);
 ```
 
 ## Texture Atlasing
-Void automatically packs textures into atlas pages to reduce draw calls. This happens transparently when you draw sprites.
 
-The atlas system:
-- Packs textures into pages (default: 2048x2048)
-- Uses Skyline or Guillotine packing algorithms
-- Defragments automatically when fragmentation exceeds threshold
-- Evicts least recently used textures when pages are full
+VOID's atlas manager can combine asset textures into larger pages so many sprites can share GPU texture state.
 
-You can configure the atlas:
+Typical settings:
+
 ```csharp
 GameSettings.Instance
     .SetAtlasPageSize(2048)
     .SetAtlasPageCount(4)
-    .SetAtlasDefragThreshold(0.3f)
+    .SetAtlasDefragThreshold(0.30f)
     .SetAtlasDefragMovesPerFrame(10);
 ```
 
-Atlas defragmentation is spread across multiple frames to avoid frame rate hitches. Call ProcessPendingDefragMoves each frame:
-```csharp
-AtlasManager.Instance.ProcessPendingDefragMoves(10);
-```
+`SpriteBatcher.Begin()` automatically processes the configured number of pending defrag moves.
 
-If you prefer automatic handling, the AtlasManager processes defrag moves automatically when you call Begin on your SpriteBatcher. The number of moves processed per frame is controlled by the atlas defrag moves setting in GameSettings:
-```csharp
-GameSettings.Instance.SetAtlasDefragMovesPerFrame(10);
-```
-
-The default value is 10 moves per frame, which provides a good balance between defragmentation speed and performance. Values between 5 and 20 are typical. Higher values complete defragmentation faster but may cause small frame hitches. Lower values spread the work across more frames.
+If you want to do extra work during a loading screen:
 
 ```csharp
-GameSettings.Instance
-    .SetAtlasDefragMovesPerFrame(5)    // Conservative, minimal frame impact
-    .SetAtlasDefragMovesPerFrame(20)   // Faster defrag, slight frame impact
-    .SetAtlasDefragMovesPerFrame(100) // Maximum allowed, use only if you know what you're doing
+AtlasManager.Instance.ProcessPendingDefragMoves(50);
 ```
 
-You can also call ProcessPendingDefragMoves manually at specific times, such as during loading screens or scene transitions, to complete defragmentation faster without affecting gameplay.
-
-This gives devs both options and explains the trade-offs.
+See [Atlas Manager](Atlas-Manager) for the packing/defragmentation system.
 
 ## Shaders
-Load shaders through the asset manager:
+
+Shader assets are renderer-neutral at the engine level. The active graphics backend creates the backend program.
+
+Load a shader:
+
 ```csharp
-var shader = AssetManager.Instance.Load<Shader>("shaders/glow.shader");
-
-Apply a shader to your batcher:
-
-batcher.SetShader(shader);
-batcher.Begin();
-// All draws use the shader
-batcher.End();
+var shader = AssetManager.Instance.Load<Shader>("Shaders/glow.shader");
 ```
 
-Set uniform values:
+Set uniforms:
+
 ```csharp
 shader.SetUniform("uTime", 1.5f);
 shader.SetUniform("uColor", Color.Red);
 shader.SetUniform("uProjection", projectionMatrix);
 ```
 
-## Post-Processing
-Apply post-processing effects using the PostProcessor class:
+Apply it to a batcher:
+
 ```csharp
-var bloomShader = AssetManager.Instance.Load<Shader>("shaders/bloom.shader");
-var postProcessor = new PostProcessor(bloomShader, new Vect2(1920, 1080));
+_batcher.SetShader(shader);
+
+_batcher.Begin();
+_batcher.Draw(texture, position, Color.White);
+_batcher.End();
 ```
 
-In your render loop:
+A `.shader` file uses sections:
+
+```text
+[language]
+glsl
+
+[vertex]
+// vertex source
+
+[fragment]
+// fragment source
+```
+
+If `[language]` is omitted, GLSL is assumed.
+
+VOID's shader language enum also includes HLSL, SPIR-V, DXIL, MSL, and custom representations. Whether a representation works depends on the active renderer backend.
+
+## Post-Processing
+
+```csharp
+var bloomShader =
+    AssetManager.Instance.Load<Shader>("Shaders/bloom.shader");
+
+var postProcessor =
+    new PostProcessor(bloomShader, new Vect2(1920, 1080));
+```
+
+Apply it:
+
 ```csharp
 postProcessor.Apply(sceneTarget, camera);
-var result = postProcessor.GetResultTexture();
 
-batcher.DrawBypassAtlas(result, Vect2.Zero, Color.White);
+Texture result = postProcessor.GetResultTexture();
+
+_batcher.Begin();
+_batcher.DrawBypassAtlas(result, Vect2.Zero, Color.White);
+_batcher.End();
 ```
 
 ## Blend Modes
-Void provides several built-in blend modes:
+
 ```csharp
-batcher.Begin(blendMode: BlendMode.Alpha);      // Standard transparency
-batcher.Begin(blendMode: BlendMode.Add);        // Additive blending (glow)
-batcher.Begin(blendMode: BlendMode.Multiply);   // Multiplicative blending
-batcher.Begin(blendMode: BlendMode.None);       // No blending (opaque)
+_batcher.Begin(blendMode: BlendMode.Alpha);
+_batcher.Begin(blendMode: BlendMode.Add);
+_batcher.Begin(blendMode: BlendMode.Multiply);
+_batcher.Begin(blendMode: BlendMode.None);
 ```
 
-Create custom blend modes:
+Custom blend mode:
+
 ```csharp
 var custom = BlendMode.Create(
     colorSrc: BlendFactor.SrcAlpha,
@@ -170,11 +264,26 @@ var custom = BlendMode.Create(
     colorEq: BlendEquation.Add,
     alphaSrc: BlendFactor.One,
     alphaDst: BlendFactor.One,
-    alphaEq: BlendEquation.Add
-);
-
-batcher.Begin(blendMode: custom);
+    alphaEq: BlendEquation.Add);
 ```
+
+## Renderer Boundary
+
+The important architectural split is:
+
+```text
+Your game
+   ↓
+SpriteBatcher / PrimitiveBatcher / Texture / Shader / RenderTarget
+   ↓
+VOID renderer-neutral graphics contracts
+   ↓
+Selected renderer backend
+   ↓
+OpenGL today, or another backend supplied by a plugin
+```
+
+Normal game code should stay above that boundary.
 
 ---
 

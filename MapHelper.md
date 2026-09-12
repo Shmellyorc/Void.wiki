@@ -200,6 +200,8 @@ bool adjacent = MapHelper.IsUnitAround(
 
 ## Flood Fill
 
+The examples below use `MapManager` as a stand-in for **your game's own** map/collision service. VOID provides the map helpers, but it does not define a built-in `MapManager` type.
+
 ### FloodFill
 
 Performs a flood fill starting from a tile coordinate.
@@ -281,7 +283,7 @@ public void DrawMapBorder()
 public bool CanSeePlayer(Vect2 enemyTile, Vect2 playerTile, int visionRange)
 {
     // Check if player is within vision range
-    if (ManhattanDistance(enemyTile, playerTile) > visionRange)
+    if (MapHelper.ManhattanDistance(enemyTile, playerTile) > visionRange)
         return false;
     
     // Check line of sight

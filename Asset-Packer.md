@@ -1,8 +1,10 @@
-Void's asset packer protects your work. When you release a game, your assets are your intellectual property. Within days of release, someone will extract your art, music, and levels and upload them to asset stores for profit or use them in their own games. Void prevents this.
+VOID's asset packer packages game content into authenticated, encrypted archives. It is designed to make casual extraction, modification, and unauthorized reuse harder while still supporting practical runtime loading and incremental updates.
+
+No client-side asset format can make shipped content impossible to recover: a game must eventually be able to use its own data. The goal is to raise the barrier, detect tampering, and avoid shipping your entire project as obvious loose files.
 
 ## The Problem
 
-Here is how asset theft works in practice:
+One common asset-theft path looks like this:
 
 1. Someone buys your game on Steam or Itch.io
 2. They use readily available extraction tools to open your asset files
@@ -18,13 +20,13 @@ Most engines leave your assets exposed by default. Unity asset bundles can be op
 
 ## The Solution
 
-Void packs assets into encrypted, tamper-proof archives.
+VOID packs assets into authenticated, encrypted archives.
 
 **Security Features**
 
-- AES-GCM 256-bit encryption, the same standard used by governments and militaries
+- AES-GCM 256-bit authenticated encryption
 - Separate encryption for header and data sections
-- PBKDF2 key derivation with salt
+- Random 256-bit key generation for encrypted packs
 - Per-file CRC32 integrity verification
 - Adaptive compression that never makes files larger
 - Fast incremental updates that take seconds, not minutes
@@ -36,7 +38,6 @@ Void packs assets into encrypted, tamper-proof archives.
 - Lazy open - pack file opened on first read, closed after inactivity
 - Only needed chunks decrypted on demand
 - Memory usage = header size + current chunk size (not pack size)
-- Handles 1000+ mod packs without resource exhaustion
 - Thread-safe for concurrent asset loading
 
 ## How It Works
@@ -52,7 +53,7 @@ Pack Format Overview:
 
 - **Chunked Encryption**: Large packs are split into configurable chunks (default 1MB). Each chunk is encrypted with a unique nonce derived from the chunk index and an AAD that binds it to the header. This means reading a single file only decrypts the chunk containing that file - not the entire pack. Tampering with any chunk or the header causes authentication failure.
 
-- **Adaptive Compression**: Void tests each file individually. If compression makes it smaller, it compresses. If compression doesn't help, it stores the file as-is. You never get a larger file than you started with. PNG and OGG files are stored uncompressed because they are already compressed. JSON, XML, and WAV files are compressed because they benefit from it.
+- **Adaptive Compression**: Void tests each file individually. If compression makes it smaller, it compresses. If compression doesn't help, it stores the file as-is. You never get a larger file than you started with. Already-compressed formats such as PNG or OGG often fail the size test and are kept as-is, while text-heavy formats such as JSON or XML often benefit from compression. The decision is based on the actual result, not only the extension.
 
 ## CLI Tool
 Void includes a command-line tool for pack creation and management. See the [CLI Tool](CLI-Tool) page for full documentation.
@@ -102,7 +103,7 @@ foreach (var pack in packs)
 ```
 
 ## Error Handling
-Pack loading never throws for runtime use. Use TryLoadPack for graceful error handling:
+`AssetManager.LoadPack(...)` can throw when a pack, key, or format is invalid. When you want a non-throwing validation/load path, use `TryLoadPack`:
 
 ```csharp
 if (!Packer.TryLoadPack("Mod.pack", out var reader, out var error))
@@ -125,7 +126,7 @@ The key is stored separately from the pack. You decide how to distribute it:
 Each method has trade-offs between security and convenience. Embedded keys cannot be changed without rebuilding. CDN keys can be updated or revoked but require internet access. Separate files are simple but can be discovered.
 
 ## Security Note
-No system is 100 percent secure. AES-GCM 256-bit encryption makes extraction extremely difficult, but a determined attacker with enough time and resources could theoretically find the key. The goal is to stop casual theft and make it harder to steal your work than it is to steal from other engines.
+No client-side protection is absolute. AES-GCM protects the archive while the key remains secret and authenticates encrypted data, but a determined attacker who can inspect a running game may eventually recover content or key material. The packer is meant to discourage casual extraction, detect modified encrypted data, and give you a cleaner distribution format—not act as perfect DRM.
 
 ---
 

@@ -1,129 +1,58 @@
-This guide will walk you through getting Void running on your machine. By the end, you'll have a working game window.
+# Getting Started
+
+This guide gets a VOID project running with the default renderer.
+
+You do **not** need to configure SDL3, OpenGL, or OpenAL yourself. The `Void.Engine` package handles the built-in runtime stack.
 
 ## Prerequisites
+
 - .NET 10 SDK
 
-That's it. Void handles everything else.
+## Recommended: Use the Project Template
 
-## Installation
-
-### Install the Project Template
+Install the template:
 
 ```bash
 dotnet new install Void.Templates
 ```
 
-### Add Void.Engine to your project (if not using the template)
-
-```bash
-dotnet add package Void.Engine
-```
-
-## Before You Start
-**SetAppCompany and SetAppName are required**
-
-Void uses these to create the folder structure for your game. Your saves, logs, and configuration files live in:
-
-- Windows: `%APPDATA%/Company/Game/`
-- macOS: `~/Library/Application Support/Company/Game/`
-- Linux: `~/.config/Company/Game/`
-
-If you're not using application data, Void will create a folder inside your bin folder (root directory) to keep your game's data organized.
-
-## Content Folder
-Void requires a Content folder in your project root. This is where your assets live: images, sounds, fonts, levels, and shaders. The engine enforces this to keep your project clean and organized.
-
-If the folder doesn't exist, Void will throw an error. Create it manually:
-
-```bash
-mkdir Content
-```
-
-If you prefer a different folder name, use SetContentRoot:
-
-```csharp
-.SetContentRoot("MyAssets")
-```
-
-**Important:** Always use a folder name, not a path. The content root should be relative to your application's root directory. Do not use absolute paths or traversal like "../MyAssets".
-
-## Your First Program (Using the Template)
-
-### 1. Install the template (if you haven't already)
-
-```bash
-dotnet new install Void.Templates
-```
-
-### 2. Create a new game
+Create a game:
 
 ```bash
 dotnet new voidgame -n MyGame
 cd MyGame
-```
-
-Or use the current folder:
-
-```bash
-mkdir MyGame
-cd MyGame
-dotnet new voidgame
-```
-
-### 3. Run your game
-
-```bash
 dotnet run
 ```
 
-A window will appear. That's it.
+That gives you a runnable project with:
 
-### Customizing Your Game
+- `Program.cs`
+- your `Game` subclass
+- a `Content/` folder
+- a project reference to `Void.Engine`
 
-When creating a new game, you can specify:
+## Game Settings
 
-```bash
-dotnet new voidgame -n MyGame --appCompany MyStudio --appTitle "My Game"
+VOID uses `GameSettings` as a fluent startup configuration.
+
+A minimal setup looks like this:
+
+```csharp
+using Void.Engine;
+
+var settings = GameSettings.Instance
+    .SetAppCompany("MyStudio")
+    .SetAppName("MyGame")
+    .SetWindow(1280, 720)
+    .Build();
+
+using var game = new MyGame(settings);
+game.Run();
 ```
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `-n, --name` | The project name | Current folder name |
-| `--appCompany` | The company name (used for AppData folders) | `MyCompany` |
-| `--appTitle` | The display title of the game window | `My Game` |
-| `--TargetFrameworkOverride` | Overrides the target framework | `net10.0` |
+`SetAppCompany` and `SetAppName` are required.
 
-### What You Get
-
-The template generates a complete, runnable game project with:
-
-- `Program.cs` — Entry point with game settings
-- `MyGameGame.cs` — Main game class with `OnEnter`, `OnUpdate`, `OnDraw`, `OnExit`
-- `Content/` — Folder for your assets
-- Pre-configured `.csproj` with `Void.Engine` reference
-
----
-
-## Manual Setup (Without Template)
-
-If you prefer to set up manually instead of using the template:
-
-### 1. Create a new console project
-
-```bash
-dotnet new console -n MyGame
-cd MyGame
-```
-
-### 2. Add Void.Engine
-
-```bash
-dotnet add package Void.Engine
-```
-
-### 3. Create your game class
-
-Create a new class called `MyGame.cs`:
+## Your Game Class
 
 ```csharp
 using Void.Engine;
@@ -134,56 +63,153 @@ public class MyGame : Game
 
     protected override void OnEnter()
     {
-        // Called when the game starts
+        // Load assets and create long-lived systems here.
     }
 
     protected override void OnUpdate(FrameTime frameTime)
     {
-        // Called every frame
+        // Input and game logic.
     }
 
     protected override void OnDraw(FrameTime frameTime)
     {
-        // Called every frame after OnUpdate
+        // Rendering.
     }
 
     protected override void OnExit()
     {
-        // Called when the game exits
+        // Dispose your game-owned resources.
     }
 }
 ```
 
-### 4. Update Program.cs
+See [Game Class](Game-Class) for the lifecycle in more detail.
+
+## Content Folder
+
+By default, VOID uses `Content` as the asset root.
+
+Typical layout:
+
+```text
+MyGame/
+├── Content/
+│   ├── Graphics/
+│   ├── Audio/
+│   ├── Fonts/
+│   ├── Levels/
+│   └── Shaders/
+├── Program.cs
+└── MyGame.cs
+```
+
+Use `SetContentRoot(...)` if you want a different content directory:
 
 ```csharp
-using Void.Engine;
-
 var settings = GameSettings.Instance
     .SetAppCompany("MyStudio")
-    .SetAppName("MyFirstGame")
-    .SetWindow(1280, 720)
+    .SetAppName("MyGame")
+    .SetContentRoot("Assets")
     .Build();
-
-using var game = new MyGame(settings);
-game.Run();
 ```
 
-### 5. Run your game
+The directory must exist when the setting is applied.
 
-```bash
-dotnet run
+## The Default Renderer
+
+If you do nothing, VOID creates its built-in OpenGL renderer.
+
+You can request a different OpenGL context version if needed:
+
+```csharp
+var settings = GameSettings.Instance
+    .SetAppCompany("MyStudio")
+    .SetAppName("MyGame")
+    .SetOpenGLVersion(3, 3)
+    .Build();
 ```
 
-A window will appear. That's it.
+The built-in default is OpenGL 3.3 Core.
 
----
+If you are writing a different backend, use [Custom Renderers](Custom-Renderers).
+
+## Internal Resolution vs Window Resolution
+
+`SetWindow` controls the native window size.
+
+`SetViewport` controls the internal render resolution.
+
+For a pixel-art game:
+
+```csharp
+var settings = GameSettings.Instance
+    .SetWindow(1280, 720)
+    .SetViewport(320, 180)
+    .SetWindowScaleMode(WindowScaleMode.PixelPerfect)
+    .Build();
+```
+
+See [Window & Displays](Window-and-Displays) for scaling, displays, fullscreen, and runtime window changes.
+
+## Application Data
+
+VOID creates folders for logs, saves, configuration, and temporary data.
+
+Use:
+
+```csharp
+GameSettings.Instance.SetUseApplicationData(true);
+```
+
+to use the platform application-data location. Otherwise VOID uses a local application folder.
+
+At runtime you can access:
+
+```csharp
+Game.Instance.ApplicationFolder;
+Game.Instance.ApplicationLogFolder;
+Game.Instance.ApplicationSaveFolder;
+Game.Instance.ApplicationConfigFolder;
+Game.Instance.ApplicationTempFolder;
+```
+
+## Loading Your First Texture
+
+```csharp
+private Texture _texture;
+private SpriteBatcher _batcher;
+
+protected override void OnEnter()
+{
+    _texture = AssetManager.Instance.Load<Texture>("Graphics/player.png");
+    _batcher = new SpriteBatcher();
+}
+
+protected override void OnDraw(FrameTime frameTime)
+{
+    _batcher.Begin();
+    _batcher.Draw(_texture, new Vect2(100, 100), Color.White);
+    _batcher.End();
+}
+
+protected override void OnExit()
+{
+    _batcher?.Dispose();
+}
+```
+
+Textures loaded through `AssetManager` can use VOID's automatic texture atlas.
+
+See [Rendering](Rendering) and [Asset Management](Asset-Management) next.
 
 ## Examples
 
-If you want to see Void in action, check out the examples in the [GitHub repository](https://github.com/Shmellyorc/Void/tree/master/Examples):
-- **FlappyBirb**: A full game using asset packing
-- **Scavengers**: A complete roguelite survival game that uses almost every feature of Void
+The repository contains complete examples:
+
+- **FlappyBirb**
+- **Scavengers**
+
+[Browse the examples on GitHub](https://github.com/Shmellyorc/Void/tree/master/Examples).
 
 ---
 

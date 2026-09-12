@@ -114,6 +114,8 @@ var tags = entity.TagsAs<EntityTag>();
 
 A common pattern is to use the entity name to create the appropriate game object.
 
+In the example below, `MapEntity` is **your game's own base class or interface**; it is not a built-in VOID type.
+
 ```csharp
 foreach (var entity in entities)
 {

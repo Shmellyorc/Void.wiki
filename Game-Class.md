@@ -1,52 +1,45 @@
-The Game class is the heart of any Void application. It manages the window, game loop, timing, and lifecycle. You inherit from it and override the methods you need.
+# Game Class
 
-## The Game Lifecycle
-A Void game follows a simple lifecycle:
-- **OnEnter()**: Called once when the game starts. This is where you load assets, initialize systems, and set up your game state.
-- **OnUpdate(FrameTime)**: Called every frame. This is where you handle input, update positions, run AI, and process game logic.
-- **OnDraw(FrameTime)**: Called every frame after OnUpdate. This is where you draw everything.
-- **OnExit()**: Called once when the game exits. This is where you clean up resources.
+The `Game` class is the center of a VOID application. It owns the native window, selected renderer, timing, main loop, and application lifecycle.
 
-## FrameTime
-OnUpdate and OnDraw receive a FrameTime object that provides timing information:
+You can use `Game` directly, but most games inherit from it and override the lifecycle methods.
 
-- **DeltaTime**: Time since the last frame. Use this for smooth movement.
-- **UnscaledDeltaTime**: Real time since the last frame, unaffected by time scale.
-- **TotalTime**: Total time the game has been running.
-- **FPS**: Current frames per second.
+## Lifecycle
 
-Never assume a fixed frame rate. Always use DeltaTime for movement and animations.
+A VOID game follows four main hooks:
 
-## GameSettings
-The Game class requires a GameSettings instance created with the fluent builder. See the [Getting Started](Getting-Started) page for a full example.
+| Method | Purpose |
+|---|---|
+| `OnEnter()` | One-time setup before the loop starts |
+| `OnUpdate(FrameTime)` | Game logic and input |
+| `OnDraw(FrameTime)` | Rendering |
+| `OnExit()` | Final game-owned cleanup |
 
-## Example
+Example:
+
 ```csharp
-using Void.Engine;
-
-public class MyGame : Game
+public sealed class MyGame : Game
 {
     private Texture _logo;
     private SpriteBatcher _batcher;
-    private float _rotation;
 
     public MyGame(GameSettings settings) : base(settings) { }
 
     protected override void OnEnter()
     {
-        _logo = AssetManager.Instance.Load<Texture>("logo.png");
+        _logo = AssetManager.Instance.Load<Texture>("Graphics/logo.png");
         _batcher = new SpriteBatcher();
     }
 
     protected override void OnUpdate(FrameTime frameTime)
     {
-        _rotation += frameTime.DeltaTime * 0.5f;
+        // Update game state.
     }
 
     protected override void OnDraw(FrameTime frameTime)
     {
         _batcher.Begin();
-        _batcher.Draw(_logo, new Vect2(400, 300), Color.White, _rotation, new Vect2(32, 32));
+        _batcher.Draw(_logo, new Vect2(100, 100), Color.White);
         _batcher.End();
     }
 
@@ -57,10 +50,9 @@ public class MyGame : Game
 }
 ```
 
-In Program.cs:
-```csharp
-using Void.Engine;
+## Starting the Game
 
+```csharp
 var settings = GameSettings.Instance
     .SetAppCompany("MyStudio")
     .SetAppName("MyGame")
@@ -71,19 +63,75 @@ using var game = new MyGame(settings);
 game.Run();
 ```
 
-The batcher is created once in OnEnter, reused every frame, and disposed in OnExit. Never create a new batcher per draw call.
+`Build()` must be called before the `Game` is constructed.
 
-## Common Patterns
-**Use DeltaTime for movement**
+## FrameTime
+
+`OnUpdate` and `OnDraw` receive the current `FrameTime`.
+
+Use `DeltaTime` for frame-rate-independent movement:
+
 ```csharp
 position += velocity * frameTime.DeltaTime;
 ```
 
-**Load assets in OnEnter**
-All asset loading should happen in `OnEnter`, not in `OnUpdate`.
+When fixed timestep mode is enabled, VOID may run more than one update before a draw to catch up. Rendering still occurs once per presented frame.
 
-**Keep Update and Draw separate**
-OnUpdate handles game logic. OnDraw handles rendering. They should not overlap.
+## Window Access
+
+The active window is available through:
+
+```csharp
+Game.Instance.Window
+```
+
+For example:
+
+```csharp
+if (!Game.Instance.Window.IsFocused)
+{
+    // Game window is not focused.
+}
+```
+
+Runtime window changes are queued and then applied:
+
+```csharp
+Game.Instance.Window
+    .SetTitle("New Title")
+    .SetSize(1600, 900)
+    .ApplyChanges();
+```
+
+See [Window & Displays](Window-and-Displays).
+
+## Default Font
+
+VOID includes an embedded default `SpriteFont`:
+
+```csharp
+var font = Game.Instance.Font;
+```
+
+This is useful for debug text and simple UI without loading a custom font first.
+
+## Application Folders
+
+VOID exposes the resolved application paths through the game instance:
+
+```csharp
+string root = Game.Instance.ApplicationFolder;
+string logs = Game.Instance.ApplicationLogFolder;
+string saves = Game.Instance.ApplicationSaveFolder;
+string config = Game.Instance.ApplicationConfigFolder;
+string temp = Game.Instance.ApplicationTempFolder;
+```
+
+## Recommended Pattern
+
+Create long-lived objects such as batchers in `OnEnter`, reuse them during the game, and dispose objects your game owns in `OnExit`.
+
+Avoid allocating a new batcher every frame.
 
 ---
 

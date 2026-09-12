@@ -4,14 +4,14 @@ Most save systems are vulnerable. JSON and XML serialization are easy to read an
 
 **What Void Does**
 
-Void encrypts saves with AES-GCM 256-bit encryption, the same standard used by governments and militaries. The manifest system tracks exactly what data you wrote and in what order. When you load, it verifies every read against the manifest. If something is out of order, corrupted, or tampered with, the system catches it immediately.
+VOID encrypts saves with AES-GCM authenticated encryption. The manifest system tracks the data written and its expected read order. During loading, the save system verifies that structure and rejects authentication, integrity, ordering, or compatibility failures instead of silently accepting invalid data.
 
 The save is compressed if beneficial. It's written atomically to a temporary file first, then renamed. If the game crashes mid-save, your original save is untouched.
 
 And version checking prevents loading incompatible saves.
 
 ## Overview
-The save system is designed to be secure and reliable:
+The save system is designed for authenticated storage and predictable recovery behavior:
 
 - AES-GCM 256-bit encryption with PBKDF2 key derivation
 - Manifest verification ensures data is read in the correct order

@@ -1,112 +1,125 @@
-Void provides three input systems: keyboard, mouse, and gamepad. Each system provides snapshot-based state access with zero garbage collection. An action system allows named input bindings that work across all three devices.
+# Input
+
+VOID provides keyboard, mouse, gamepad, and action-based input.
+
+SDL3 is used internally for platform input, but SDL types are not exposed to normal game code.
 
 ## Keyboard
-The keyboard system provides access to all keyboard keys with bit-packed state storage for performance.
 
-Get the current keyboard state:
+Get a snapshot:
+
 ```csharp
 var state = Keyboard.GetState();
 ```
 
-Check individual keys:
+Check keys:
+
 ```csharp
-if (state.IsKeyDown(KeyboardKey.W)) MoveForward();
-if (state.IsKeyUp(KeyboardKey.Escape)) ExitGame();
+if (state.IsKeyDown(KeyboardKey.W))
+    MoveForward();
+
+if (state.IsKeyUp(KeyboardKey.Escape))
+    KeepRunning();
 ```
 
-Check lock states:
+Get currently pressed keys:
+
 ```csharp
-if (state.CapsLock) // Caps Lock is on
-if (state.NumLock)  // Num Lock is on
+KeyboardKey[] pressed = state.GetPressedKeys();
+int count = state.GetPressedKeyCount();
 ```
 
-Get all pressed keys:
-```csharp
-var pressedKeys = state.GetPressedKeys();
-```
+`KeyboardState` keeps the existing `CapsLock` and `NumLock` properties for compatibility. The current SDL-backed implementation does not yet report lock-state toggles, so do not build gameplay logic around those two values.
 
 ## Mouse
-The mouse system provides access to position, buttons, and scroll wheel.
 
-Get the current mouse state:
 ```csharp
-var state = Mouse.GetState();
+var mouse = Mouse.GetState();
 ```
 
-Check buttons:
+Buttons:
+
 ```csharp
-if (state.IsButtonPressed(MouseButton.Left)) SelectObject();
-if (state.IsButtonReleased(MouseButton.Right)) CloseMenu();
+if (mouse.IsButtonPressed(MouseButton.Left))
+    SelectObject();
+
+if (mouse.IsButtonReleased(MouseButton.Right))
+    CloseMenu();
 ```
 
-Get position:
+Position:
+
 ```csharp
-Vect2 position = state.Position;
-float x = state.X;
-float y = state.Y;
+Vect2 position = mouse.Position;
+float x = mouse.X;
+float y = mouse.Y;
 ```
 
-Get scroll wheel delta (positive = up/forward, negative = down/backward):
+Scroll wheel:
+
 ```csharp
-int scroll = state.ScrollWheel;
+int wheel = mouse.ScrollWheel;
 ```
 
-Set mouse position:
+Move the cursor:
+
 ```csharp
 Mouse.SetPosition(100, 200);
 ```
 
-## Gamepad
-The gamepad system supports up to four connected controllers with SDL database mapping. The database includes mappings for hundreds of controllers including Xbox, PlayStation, and Nintendo Switch controllers.
+## Gamepads
 
-Update all gamepads once per frame:
-```csharp
-Gamepad.UpdateAll();
-```
+Gamepads are handled through VOID's own API with SDL3 controller/gamepad support underneath.
 
-Get the state of the first gamepad:
+Get a state:
+
 ```csharp
 var state = Gamepad.GetState();
 ```
 
-Check buttons:
+Buttons:
+
 ```csharp
-if (state.IsButtonPressed(GamepadButton.A)) Jump();
+if (state.IsButtonPressed(GamepadButton.A))
+    Jump();
 ```
 
-Get thumbstick positions:
-```csharp
-Vect2 leftStick = state.LeftStick;
-Vect2 rightStick = state.RightStick;
-```
+Sticks and triggers:
 
-Get trigger values:
 ```csharp
+Vect2 left = state.LeftStick;
+Vect2 right = state.RightStick;
+
 float leftTrigger = state.LeftTrigger;
 float rightTrigger = state.RightTrigger;
 ```
 
-Get force values for specific directions:
+Directional force:
+
 ```csharp
-float horizontal = state.GetForce(GamepadButton.LeftStickRight) -
-                   state.GetForce(GamepadButton.LeftStickLeft);
+float horizontal =
+    state.GetForce(GamepadButton.LeftStickRight) -
+    state.GetForce(GamepadButton.LeftStickLeft);
 ```
 
-Gamepads have a configurable dead zone. The default is 0.15:
+Dead zone:
+
 ```csharp
-GameSettings.Instance.SetDeadZone(0.2f);
+GameSettings.Instance.SetDeadZone(0.20f);
 ```
 
-Get state for a specific player:
+Specific player:
+
 ```csharp
-var playerState = Gamepad.GetState(PlayerIndex.One);
-Gamepad.Update(PlayerIndex.Two);
+var playerOne = Gamepad.GetState(PlayerIndex.One);
 ```
 
 ## Input Actions
-The action system lets you define named actions with multiple bindings. An action can be bound to keyboard keys, mouse buttons, and gamepad buttons simultaneously.
 
-### Defining Actions with Strings
+Actions let game code refer to intent instead of a specific device.
+
+### Define Actions
+
 ```csharp
 InputAction.AddAction("Jump")
     .AddKey(KeyboardKey.Space)
@@ -120,65 +133,66 @@ InputAction.AddAction("MoveLeft")
     .AddGamepad(GamepadButton.LeftStickLeft);
 ```
 
-### Defining Actions with Enums
+Enums are useful for larger games:
 
-Using enums prevents typos and is recommended for larger projects.
 ```csharp
-public enum Actions { Jump, MoveLeft, MoveRight, Pause }
+public enum Actions
+{
+    Jump,
+    MoveLeft,
+    MoveRight,
+    Pause
+}
 
 InputAction.AddAction(Actions.Jump)
     .AddKey(KeyboardKey.Space)
     .AddGamepad(GamepadButton.A);
-
-InputAction.AddAction(Actions.Pause)
-    .AddKey(KeyboardKey.Escape)
-    .AddGamepad(GamepadButton.Start);
 ```
 
-### Checking Action States
-Get the action state snapshot once per frame:
+### Read Actions
+
 ```csharp
-var state = InputAction.GetState();
+var actions = InputAction.GetState();
+
+if (actions.IsPressed(Actions.Jump))
+    Jump();
+
+if (actions.IsHeld(Actions.MoveLeft))
+    MoveLeft();
+
+if (actions.IsReleased(Actions.Pause))
+    TogglePause();
 ```
 
-Using string names:
-```csharp
-if (state.IsPressed("Jump")) Jump();
-if (state.IsHeld("MoveLeft")) MoveLeft();
-if (state.IsReleased("Pause")) TogglePause();
-```
+Detailed state:
 
-Using enums:
 ```csharp
-if (state.IsPressed(Actions.Jump)) Jump();
-if (state.IsHeld(Actions.MoveLeft)) MoveLeft();
-if (state.IsReleased(Actions.Pause)) TogglePause();
-```
-
-### Detailed State Information
-Get the full trigger state of an action:
-```csharp
-var actionState = state.GetState(Actions.Sprint);
-switch (actionState)
+switch (actions.GetState(Actions.Jump))
 {
-    case ActionState.Pressed: StartSprint(); break;
-    case ActionState.Held: ContinueSprint(); break;
-    case ActionState.Released: StopSprint(); break;
-    case ActionState.Up: break;
+    case ActionState.Pressed:
+        break;
+
+    case ActionState.Held:
+        break;
+
+    case ActionState.Released:
+        break;
+
+    case ActionState.Up:
+        break;
 }
 ```
 
-## Action States Explained
-- **Pressed**: The action was just pressed this frame (transition from Up/Released to active)
-- **Held**: The action is currently held down (active for multiple consecutive frames)
-- **Released**: The action was just released this frame (transition from active to Up/Released)
-- **Up**: The action is not active
+## Ignore Input While Unfocused
 
-## Input Focus
-When IgnoreInputWhenUnfocused is enabled, all input is ignored when the game window is not focused. This is enabled by default:
+VOID can suppress input while its window does not have focus:
+
 ```csharp
-GameSettings.Instance.SetIgnoreInputWhenUnfocused(true);
+GameSettings.Instance
+    .SetIgnoreInputWhenUnfocused(true);
 ```
+
+The keyboard backend checks the current VOID window focus state before returning pressed keys.
 
 ---
 

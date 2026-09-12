@@ -227,7 +227,7 @@ public bool IsKeyDown(KeyboardKey key, KeyModifiers requiredModifiers)
     // if (!currentModifiers.HasOnlyFlag(requiredModifiers))
     //     return false;
     
-    return SFKeyboard.IsKeyPressed(key);
+    return Keyboard.GetState().IsKeyDown(key);
 }
 ```
 

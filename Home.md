@@ -1,86 +1,123 @@
-Welcome to the Void Engine documentation. Void is a modular, extensible 2D game framework for .NET.
+# VOID Engine
+
+Welcome to the VOID Engine wiki.
+
+**VOID is a modular, extensible 2D game framework for .NET.** It provides the systems most games need without forcing you into a large all-in-one engine.
+
+VOID gives you the foundation, exposes the pieces, and stays out of your way.
 
 ---
 
-## Quick Links
+## Start Here
 
-| Section | Link |
-|---------|------|
-| Getting Started | [Getting Started](Getting-Started) |
-| Philosophy | [Philosophy](Philosophy) |
-| Core Systems | [Core Systems](Core-Systems) |
-| Asset Packer | [Asset-Packer](Asset-Packer) |
-| Extensibility | [Extensibility](Extensibility) |
+| I want to... | Go here |
+|---|---|
+| Create my first VOID game | [Getting Started](Getting-Started) |
+| Understand the game loop | [Game Class](Game-Class) |
+| Draw sprites, text, and primitives | [Rendering](Rendering) |
+| Configure windows, monitors, and fullscreen | [Window & Displays](Window-and-Displays) |
+| Write or plug in another renderer | [Custom Renderers](Custom-Renderers) |
+| Load textures, sounds, maps, and shaders | [Asset Management](Asset-Management) |
+| Package assets | [Asset Packer](Asset-Packer) |
+| Set up input | [Input](Input) |
+| Play and manage audio | [Audio](Audio) |
+| Extend VOID without forking it | [Extensibility](Extensibility) |
 
 ---
 
-## What is Void?
+## What VOID Includes
 
-Void is a 2D game framework for .NET that gives you the essential building blocks: rendering, assets, input, audio, saving, pathfinding, coroutines, and logging. It sits between monolithic engines that do everything and bare frameworks that do nothing.
+- Batched sprite, text, and primitive rendering
+- Automatic texture atlasing and incremental defragmentation
+- Renderer-neutral graphics contracts with a pluggable renderer backend
+- SDL3-backed windowing, displays, keyboard, mouse, and gamepads
+- Built-in Silk.NET OpenGL renderer
+- Silk.NET OpenAL audio with pooled sound instances
+- Mount-based asset system with caching and eviction
+- Encrypted/compressed asset packs and packing CLI
+- Save/load system
+- Coroutines, tweens, waits, and sequencing
+- A*, Dijkstra, BFS, and flow-field pathfinding
+- Async logging with extensible sinks
+- LDtk map support
+- Reflection-based discovery and runtime instance helpers
+- Math, collision, random, text, file, and other helper libraries
 
 ---
 
-## Key Features
+## Rendering Stack
 
-- Asset protection with AES-GCM encryption and custom pack format
-- Batched sprite and primitive rendering with automatic texture atlasing
-- Texture atlasing with automatic packing, defragmentation, and LRU eviction
-- Custom save system with AES-GCM encryption, manifest verification, and type tracking
-- Mod support with mount-based virtual file system
-- A* pathfinding with flow fields for crowd movement
-- Coroutine system with tweens, sequences, delays, and conditionals
-- Full LDtk level editor support with entities, tilesets, and custom fields
-- Nine-patch rendering for scalable UI elements
-- Post-processing with shader-based effects
-- Text rendering with bitmap fonts, alignment, wrapping, and nine-patch support
-- Asset packing CLI for building encrypted asset packs
-- Zero-GC input system with keyboard, mouse, and gamepad support
-- Audio pooling with priority-based voice stealing and category volumes
-- Cross-platform support for Windows, macOS, and Linux
-- MIT licensed and open source
+VOID's built-in renderer no longer depends on SFML.
+
+The current stack is:
+
+| Layer | Implementation |
+|---|---|
+| Platform / window / displays / input | SDL3-CS |
+| Built-in graphics backend | Silk.NET.OpenGL |
+| Audio backend | Silk.NET.OpenAL |
+| Encoded audio decoding | NAudio.SoundFile |
+
+Normal game code does **not** need to use SDL or Silk.NET directly.
+
+The renderer itself is replaceable through VOID's public renderer contracts. A custom backend can be registered with `GameSettings.SetRenderer(...)` without changing the rest of the engine.
+
+See [Rendering](Rendering) for normal game rendering and [Custom Renderers](Custom-Renderers) if you want to build another backend.
 
 ---
 
 ## Quick Install
 
-### Engine
+### Project Template
+
+```bash
+dotnet new install Void.Templates
+dotnet new voidgame -n MyGame
+cd MyGame
+dotnet run
+```
+
+### Engine Only
+
 ```bash
 dotnet add package Void.Engine
 ```
 
-### CLI Tool
+### Asset Packer CLI
+
 ```bash
 dotnet tool install --global Void.Packer.CLI
 ```
 
-### Project Template
-```bash
-dotnet new install Void.Templates
-```
+---
 
-### NuGet Packages
+## Packages
 
-| Package | Version | Downloads |
-|---------|---------|-----------|
-| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 1.2.1 | [![NuGet](https://img.shields.io/nuget/v/Void.Engine)](https://www.nuget.org/packages/Void.Engine) |
-| [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.0 | [![NuGet](https://img.shields.io/nuget/v/Void.Packer)](https://www.nuget.org/packages/Void.Packer) |
-| [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.0 | [![NuGet](https://img.shields.io/nuget/v/Void.Packer.CLI)](https://www.nuget.org/packages/Void.Packer.CLI) |
-| [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.0 | [![NuGet](https://img.shields.io/nuget/v/Void.Templates)](https://www.nuget.org/packages/Void.Templates) |
+| Package | Version |
+|---|---:|
+| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 1.2.1 |
+| [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.0 |
+| [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.0 |
+| [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.0 |
 
 ---
 
-## Who is it for?
+## The Idea Behind VOID
 
-Void is for developers who want a lightweight, extensible foundation without the bloat of monolithic engines.
+VOID sits between a bare framework and a large editor-driven engine.
 
-| Who | Why Void |
-|-----|----------|
-| **Indie developers** | A lightweight foundation that gives you the essentials without rebuilding everything from scratch |
-| **Small teams** | Asset protection built in so your work stays yours |
-| **Anyone tired of fighting their engine** | Void gets out of your way. You build your game your way |
-| **AAA studios** | A low-level, customizable framework without the bloat of monolithic engines |
-| **Mod developers** | Mount-based virtual file system makes modding straightforward |
+It gives you reusable systems so you do not have to rebuild the same infrastructure for every game, while keeping important parts open to replacement.
+
+Examples:
+
+- Replace the atlas packer with your own `IAtlasPacker`
+- Add a custom asset source through `IMount`
+- Add a custom log destination through `ILogSink`
+- Discover your own gameplay types with `[Discoverable]`
+- Replace the entire graphics backend with `IRendererBackend`
+
+Read more in [Philosophy](Philosophy) and [Extensibility](Extensibility).
 
 ---
 
-**[Back to Repository](https://github.com/shmellyorc/Void)**
+**[GitHub Repository](https://github.com/Shmellyorc/Void)**

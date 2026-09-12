@@ -1,515 +1,252 @@
-The Discoverable System is a reflection-based discovery system that allows the engine to find and load types automatically at runtime. It is the foundation for mod support, plugin systems, and dynamic type registration.
+# Discoverable System
 
----
+`DiscoverableHelper` finds classes that opt into reflection-based discovery with `[Discoverable]`.
 
-## Overview
+It is useful for:
 
-The Discoverable System solves a common problem in game development: how to find and load types without hardcoding references. Instead of manually registering every class, you mark them with an attribute and the engine finds them automatically.
+- gameplay registries
+- factories
+- item/spell/quest discovery
+- editor/debug tools
+- services
+- plugin systems you build
+- dynamically loaded assemblies
 
-| Without Discoverable | With Discoverable |
-|----------------------|-------------------|
-| Hardcode every class reference | Mark types with an attribute |
-| Manual registration required | Automatic discovery |
-| Mods cannot add new types | Mods can add any type |
-| Hard to extend | Easy to extend |
+The helper discovers **types that are already loaded into the process**. It is not, by itself, a DLL loader or complete mod manager.
 
----
+## Basic Pattern
 
-## How It Works
-
-### The Discovery Process
-
-1. **Mark types** with the `DiscoverableAttribute` attribute
-2. **Engine scans** all loaded assemblies for types with this attribute
-3. **Types are cached** and made available for queries
-4. **You can find** types by name, category, or type constraint
+Define an interface for your own system:
 
 ```csharp
-[Discoverable(Name = "MyEntity", Category = "Entities")]
-public class MyEntity : MapEntity { }
-
-[Discoverable(Name = "MySystem", Category = "Systems")]
-public class MySystem : ISystem { }
+public interface IItemDefinition
+{
+    void Register();
+}
 ```
 
-### The Scanning Process
-
-The engine scans assemblies when the game starts. It filters out system assemblies and only scans game assemblies.
+Mark implementations:
 
 ```csharp
-// The engine automatically scans for discoverable types
-// You don't need to do anything
-
-// Filtering modes:
-// All - Scan all assemblies
-// ExcludeFramework - Skip system assemblies (default)
-// Whitelist - Only scan specified assemblies
-// Blacklist - Skip specified assemblies
-// Custom - Use a custom filter
+[Discoverable(
+    Name = "HealthPotion",
+    Category = "Potion",
+    Priority = 10)]
+public sealed class HealthPotionDefinition
+    : IItemDefinition
+{
+    public void Register()
+    {
+    }
+}
 ```
 
----
+Find them:
+
+```csharp
+IReadOnlyList<Type> itemTypes =
+    DiscoverableHelper.FindAll<IItemDefinition>();
+```
+
+Results are ordered by `Priority`, lower numbers first.
 
 ## DiscoverableAttribute
 
-### Properties
+Useful properties:
 
-| Property | Description | Example |
-|----------|-------------|---------|
-| `Name` | The identifier for this type | `"MyMod"` |
-| `Category` | Grouping for organization | `"Mods"` |
-| `Priority` | Ordering within searches (lower = higher priority) | `10` |
-| `Enabled` | Whether this type is active | `true` |
-| `Metadata` | Additional custom data | `new { Version = "1.0" }` |
+| Property | Purpose |
+|---|---|
+| `Name` | Identifier for the type |
+| `Category` | Grouping |
+| `Priority` | Sort order; lower comes first |
+| `Enabled` | Exclude a type from results without removing the attribute |
+| `Metadata` | Developer-defined extra data |
 
-### Basic Usage
+`Name` and `Category` can be strings or enums.
+
+Example:
 
 ```csharp
-[Discoverable(Name = "MyEntity", Category = "Entities")]
-public class MyEntity : MapEntity
+public enum PotionName
 {
-    // Implementation
+    Health,
+    Mana
+}
+
+public enum ContentCategory
+{
+    Potion,
+    Weapon
+}
+
+[Discoverable(
+    Name = PotionName.Health,
+    Category = ContentCategory.Potion)]
+public sealed class HealthPotion : IItemDefinition
+{
+    public void Register() { }
 }
 ```
 
-### With Priority
+## Find by Name
 
 ```csharp
-[Discoverable(Name = "MyMod", Category = "Mods", Priority = 10)]
-public class MyMod : IMod
+Type type =
+    DiscoverableHelper.FindSingleByName<IItemDefinition>(
+        "HealthPotion");
+```
+
+If there is not exactly one match, `FindSingle...` returns `null`.
+
+For multiple matches:
+
+```csharp
+IReadOnlyList<Type> types =
+    DiscoverableHelper.FindManyByName<IItemDefinition>(
+        "HealthPotion");
+```
+
+## Find by Category
+
+```csharp
+IReadOnlyList<Type> potions =
+    DiscoverableHelper.FindManyByCategory<IItemDefinition>(
+        "Potion");
+```
+
+## Find by Name and Category
+
+```csharp
+IReadOnlyList<Type> matches =
+    DiscoverableHelper.FindManyByNameAndCategory<IItemDefinition>(
+        "HealthPotion",
+        "Potion");
+```
+
+## Try Methods
+
+If you prefer a boolean:
+
+```csharp
+if (DiscoverableHelper.TryFindSingleByName<IItemDefinition>(
+        "HealthPotion",
+        out Type type))
 {
-    // Higher priority (lower number) = discovered first
-}
-
-[Discoverable(Name = "MyModAddon", Category = "Mods", Priority = 20)]
-public class MyModAddon : IMod
-{
-    // Lower priority (higher number) = discovered after
-}
-```
-
-### With Metadata
-
-```csharp
-[Discoverable(Name = "MyMod", Category = "Mods", Metadata = new { Version = "1.0", Author = "Me" })]
-public class MyMod : IMod
-{
-    // Access metadata: attribute.MetadataAs<YourType>()
-}
-```
-
----
-
-## Finding Types
-
-### Find All Types
-
-```csharp
-// Find all discoverable types that implement or inherit from T
-var allEntities = DiscoverableHelper.FindAll<MapEntity>();
-var allSystems = DiscoverableHelper.FindAll<ISystem>();
-var allMods = DiscoverableHelper.FindAll<IMod>();
-```
-
-### Find by Name
-
-```csharp
-// Find a single type by name
-var myModType = DiscoverableHelper.FindSingleByName<IMod>("MyMod");
-
-// Find multiple types by name
-var types = DiscoverableHelper.FindManyByName<MapEntity>("Enemy");
-```
-
-### Find by Category
-
-```csharp
-// Find a single type by category
-var entityType = DiscoverableHelper.FindSingleByCategory<MapEntity>("Entities");
-
-// Find multiple types by category
-var types = DiscoverableHelper.FindManyByCategory<IMod>("Mods");
-```
-
-### Find by Name and Category
-
-```csharp
-// Find a single type by name and category
-var type = DiscoverableHelper.FindSingleByNameAndCategory<IMod>("MyMod", "Mods");
-
-// Find multiple types by name and category
-var types = DiscoverableHelper.FindManyByNameAndCategory<MapEntity>("Enemy", "Entities");
-```
-
-### Using Enums
-
-```csharp
-// You can also use enums for cleaner code
-public enum ModNames { MyMod, MyModAddon }
-public enum ModCategories { Mods, Libraries }
-
-var type = DiscoverableHelper.FindSingleByNameAndCategory<IMod>(
-    ModNames.MyMod, 
-    ModCategories.Mods
-);
-```
-
----
-
-## Instantiating Discovered Types
-
-### Using InstanceHelper
-
-```csharp
-// Find the type
-var modType = DiscoverableHelper.FindSingleByName<IMod>("MyMod");
-
-// Create an instance
-var mod = InstanceHelper.CreateInstanceFromType<IMod>(modType, null);
-mod.Initialize();
-```
-
-### Complete Example
-
-```csharp
-public class ModLoader
-{
-    public void LoadAllMods()
-    {
-        // Find all mod types
-        var modTypes = DiscoverableHelper.FindAll<IMod>();
-        
-        foreach (var modType in modTypes)
-        {
-            // Create an instance of each mod
-            var mod = InstanceHelper.CreateInstanceFromType<IMod>(modType, null);
-            if (mod != null)
-            {
-                mod.Initialize();
-                Console.WriteLine($"Loaded mod: {modType.Name}");
-            }
-        }
-    }
+    // Use type.
 }
 ```
 
----
+There are equivalent `TryFind...` forms for category and name/category searches.
 
-## Assembly Scanning Modes
+## Instantiate a Discovered Type
 
-### Configuration
+Discovery returns `Type` objects. `InstanceHelper` can construct them.
 
-The scanning mode can be configured in GameSettings.
+```csharp
+Type type =
+    DiscoverableHelper.FindSingleByName<IItemDefinition>(
+        "HealthPotion");
+
+IItemDefinition item =
+    InstanceHelper.CreateInstanceFromType<IItemDefinition>(
+        type,
+        null);
+
+item?.Register();
+```
+
+## Assembly Scan Modes
+
+Configure discovery before `Build()`:
 
 ```csharp
 var settings = GameSettings.Instance
-    .SetDiscoverableScanMode(AssemblyScanMode.All) // Default: ExcludeFramework
-    .AddDiscoverableAssembly("MyModAssembly") // For Whitelist mode
-    .SetDiscoverableAssemblyFilter(assembly => assembly.GetName().Name.StartsWith("My"))
+    .SetDiscoverableScanMode(
+        AssemblyScanMode.ExcludeFramework)
     .Build();
 ```
 
-### Scanning Modes
+Modes:
 
-| Mode | Description |
-|------|-------------|
+| Mode | Behavior |
+|---|---|
 | `All` | Scan all loaded assemblies |
-| `ExcludeFramework` | Skip system and Void assemblies (default) |
-| `Whitelist` | Only scan assemblies explicitly added |
-| `Blacklist` | Scan all except excluded assemblies |
-| `Custom` | Use a custom filter function |
+| `ExcludeFramework` | Exclude framework and `Void.*` assemblies; default |
+| `Whitelist` | Scan only assembly names explicitly added |
+| `Blacklist` | Scan all except assembly names explicitly added |
+| `Custom` | Use your own assembly predicate |
 
-### Whitelist Example
+Whitelist/blacklist assembly names:
 
 ```csharp
-settings.SetDiscoverableScanMode(AssemblyScanMode.Whitelist)
-        .AddDiscoverableAssembly("MyGame")
-        .AddDiscoverableAssembly("MyMod1")
-        .AddDiscoverableAssembly("MyMod2");
+GameSettings.Instance
+    .SetDiscoverableScanMode(
+        AssemblyScanMode.Whitelist)
+    .AddDiscoverableAssembly(
+        "MyGame.Content");
 ```
 
-### Custom Filter Example
+Custom filter:
 
 ```csharp
-settings.SetDiscoverableScanMode(AssemblyScanMode.Custom)
-        .SetDiscoverableAssemblyFilter(assembly => 
-        {
-            var name = assembly.GetName().Name;
-            return name != null && name.StartsWith("My");
-        });
+GameSettings.Instance
+    .SetDiscoverableScanMode(
+        AssemblyScanMode.Custom)
+    .SetDiscoverableAssemblyFilter(
+        assembly =>
+            assembly.GetName().Name?.StartsWith(
+                "MyGame",
+                StringComparison.OrdinalIgnoreCase)
+            == true);
 ```
 
----
+## Dynamically Loaded Assemblies
 
-## Caching
+`DiscoverableHelper` watches assembly-load changes and refreshes its type scan when needed.
 
-The Discoverable System caches results for performance.
-
-```csharp
-// First call scans assemblies (slow)
-var allMods = DiscoverableHelper.FindAll<IMod>();
-
-// Subsequent calls use the cache (fast)
-var allModsAgain = DiscoverableHelper.FindAll<IMod>();
-```
-
-### Invalidate Cache
-
-Call this when assemblies are loaded or unloaded at runtime.
+If you have performed unusual runtime loading/unloading work and want to force a rescan:
 
 ```csharp
-// After loading a new assembly
-Assembly.LoadFrom("MyNewMod.dll");
 DiscoverableHelper.InvalidateCaches();
-
-// Now the new assembly will be scanned
-var newMods = DiscoverableHelper.FindAll<IMod>();
 ```
+
+Remember: VOID does not automatically choose, download, trust, or execute arbitrary plugin DLLs for your game. If you build a code-mod/plugin loader, assembly loading and its security policy belong to that loader.
+
+## LibraryModAttribute
+
+VOID currently includes `[assembly: LibraryMod]` as a marker attribute:
+
+```csharp
+[assembly: LibraryMod]
+```
+
+It can be useful to a mod/plugin manager **you build** when classifying an assembly.
+
+The core engine does not currently provide a complete `IMod` lifecycle or built-in dependency/mod manager around that marker.
+
+## Metadata
+
+Metadata can hold your own object:
+
+```csharp
+public sealed record ContentInfo(
+    string Author,
+    int Version);
+
+[Discoverable(
+    Name = "Weather",
+    Category = "Gameplay",
+    Metadata = new ContentInfo(
+        "MyStudio",
+        2))]
+public sealed class WeatherDefinition : IItemDefinition
+{
+    public void Register() { }
+}
+```
+
+If you have the attribute instance, helper methods such as `MetadataAs<T>()` can safely cast its metadata.
 
 ---
 
-## Use Cases
-
-### 1. Mod Loading
-
-```csharp
-// Mods register themselves
-[Discoverable(Name = "MyMod", Category = "Mods")]
-public class MyMod : IMod
-{
-    public void Initialize() { }
-}
-
-// Engine finds and loads them
-var modTypes = DiscoverableHelper.FindAll<IMod>();
-foreach (var type in modTypes)
-{
-    var mod = Activator.CreateInstance(type) as IMod;
-    mod.Initialize();
-}
-```
-
-### 2. Entity Registration
-
-```csharp
-// Entities register themselves
-[Discoverable(Name = "Goblin", Category = "Entities")]
-public class GoblinEntity : MapEntity
-{
-    // Goblin behavior
-}
-
-[Discoverable(Name = "Orc", Category = "Entities")]
-public class OrcEntity : MapEntity
-{
-    // Orc behavior
-}
-
-// Level loader can find entities by name
-var entityType = DiscoverableHelper.FindSingleByName<MapEntity>("Goblin");
-var entity = Activator.CreateInstance(entityType);
-```
-
-### 3. System Registration
-
-```csharp
-// Systems register themselves
-[Discoverable(Name = "WeatherSystem", Category = "Systems")]
-public class WeatherSystem : ISystem
-{
-    public void Initialize() { }
-}
-
-// Engine finds and loads all systems
-var systemTypes = DiscoverableHelper.FindAll<ISystem>();
-foreach (var type in systemTypes)
-{
-    var system = Activator.CreateInstance(type) as ISystem;
-    system.Initialize();
-    _systems.Add(system);
-}
-```
-
-### 4. Service Discovery
-
-```csharp
-// Services register themselves
-[Discoverable(Name = "SaveService", Category = "Services")]
-public class SaveService : IService
-{
-    public void Load() { }
-    public void Save() { }
-}
-
-// Service container finds all services
-var serviceTypes = DiscoverableHelper.FindAll<IService>();
-foreach (var type in serviceTypes)
-{
-    var service = Activator.CreateInstance(type) as IService;
-    ServiceContainer.Register(service);
-}
-```
-
-### 5. Command Discovery
-
-```csharp
-// Commands register themselves
-[Discoverable(Name = "Kill", Category = "Commands")]
-public class KillCommand : ICommand
-{
-    public void Execute(string[] args) { }
-}
-
-// Console finds all commands
-var commandTypes = DiscoverableHelper.FindAll<ICommand>();
-foreach (var type in commandTypes)
-{
-    var command = Activator.CreateInstance(type) as ICommand;
-    Console.RegisterCommand(command);
-}
-```
-
----
-
-## Best Practices
-
-### 1. Use Unique Names
-
-```csharp
-[Discoverable(Name = "MyStudio.MyMod", Category = "Mods")]
-public class MyMod : IMod { }
-
-// Include your studio name to avoid collisions
-```
-
-### 2. Use Categories for Organization
-
-```csharp
-[Discoverable(Category = "Entities.Enemies")] // Use dot notation for nesting
-[Discoverable(Category = "Entities.Players")]
-[Discoverable(Category = "Systems.Physics")]
-[Discoverable(Category = "Systems.AI")]
-```
-
-### 3. Set Priority for Load Order
-
-```csharp
-[Discoverable(Priority = 100)] // Libraries (load first)
-[Discoverable(Priority = 50)]  // Core mods
-[Discoverable(Priority = 10)]  // Content mods (load last)
-```
-
-### 4. Use Metadata for Additional Info
-
-```csharp
-[Discoverable(Metadata = new { Version = "1.0", Author = "Me", Website = "https://..." })]
-public class MyMod : IMod { }
-```
-
----
-
-## Error Handling
-
-### Type Not Found
-
-```csharp
-var type = DiscoverableHelper.FindSingleByName<IMod>("NonExistent");
-if (type == null)
-{
-    Console.WriteLine("Mod not found!");
-    return;
-}
-```
-
-### Try Pattern
-
-```csharp
-if (DiscoverableHelper.TryFindSingleByName<IMod>("MyMod", out var type))
-{
-    var mod = Activator.CreateInstance(type) as IMod;
-    mod.Initialize();
-}
-else
-{
-    Console.WriteLine("MyMod not found, continuing without it");
-}
-```
-
----
-
-## Complete Example
-
-```csharp
-using Void.Engine;
-using Void.Engine.Helpers;
-
-[Discoverable(Name = "MyGameMod", Category = "Mods", Priority = 10)]
-public class MyGameMod : IMod
-{
-    public void Initialize()
-    {
-        Console.WriteLine("MyGameMod initialized!");
-        RegisterEntities();
-        RegisterSystems();
-    }
-
-    private void RegisterEntities()
-    {
-        // Register custom entities
-        var entityTypes = DiscoverableHelper.FindAll<MapEntity>();
-        foreach (var type in entityTypes)
-        {
-            EntityRegistry.Register(type);
-        }
-    }
-
-    private void RegisterSystems()
-    {
-        // Register custom systems
-        var systemTypes = DiscoverableHelper.FindAll<ISystem>();
-        foreach (var type in systemTypes)
-        {
-            var system = InstanceHelper.CreateInstanceFromType<ISystem>(type, null);
-            SystemManager.Register(system);
-        }
-    }
-
-    public void Load() { }
-    public void Unload() { }
-}
-
-// Usage
-public class Game
-{
-    public void LoadMods()
-    {
-        var modTypes = DiscoverableHelper.FindAll<IMod>();
-        foreach (var type in modTypes)
-        {
-            var mod = InstanceHelper.CreateInstanceFromType<IMod>(type, null);
-            mod?.Initialize();
-        }
-    }
-}
-```
-
----
-
-## Summary
-
-| Concept | Description |
-|---------|-------------|
-| `DiscoverableAttribute` | Marks types for automatic discovery |
-| `DiscoverableHelper` | Provides methods for finding types |
-| `InstanceHelper` | Creates instances of discovered types |
-| `AssemblyScanMode` | Controls which assemblies are scanned |
-| **Caching** | Results are cached for performance |
-| **Mod Support** | Foundation for mod loading |
-
----
-
-## Next Steps
-
-- [Mod Support](Mod-Support)
-- [Extensibility](Extensibility)
-- [Asset Packer](Asset-Packer)
+[Instance Helper](Instance-Helper) · [Mod Support](Mod-Support) · [Back to Home](Home)

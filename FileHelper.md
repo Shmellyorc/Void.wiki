@@ -120,15 +120,15 @@ string normalized3 = FileHelper.Normalize("C:\\folder\\file.txt");
 
 ## LDtk Remapping
 
-### RemapLDtkPath
+### RemapLDTKPath
 
 Remaps an LDtk path to a logical path relative to the content root.
 
 ```csharp
-string remapped = FileHelper.RemapLDtkPath("Content/textures/player.png", "Content");
+string remapped = FileHelper.RemapLDTKPath("Content/textures/player.png", "Content");
 // Returns: "textures/player.png"
 
-string remapped2 = FileHelper.RemapLDtkPath("textures/player.png", "Content");
+string remapped2 = FileHelper.RemapLDTKPath("textures/player.png", "Content");
 // Returns: "textures/player.png"
 ```
 
@@ -143,7 +143,7 @@ string remapped2 = FileHelper.RemapLDtkPath("textures/player.png", "Content");
 | `EnsureDirectoryExists` | Creates directories if they don't exist |
 | `GetApplicationData` | Gets platform-specific app data path |
 | `Normalize` | Normalizes a file path |
-| `RemapLDtkPath` | Remaps LDtk paths to logical paths |
+| `RemapLDTKPath` | Remaps LDtk paths to logical paths |
 
 ---
 

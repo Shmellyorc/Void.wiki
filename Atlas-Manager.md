@@ -251,7 +251,7 @@ var atlas = AtlasManager.Instance;
 
 ```csharp
 // Pack a texture into the atlas
-if (atlas.TryPack(sfTexture, srcRect, out var packedRect, out var pageId))
+if (atlas.TryPack(texture, srcRect, out var packedRect, out var pageId))
 {
     // Texture was packed at packedRect on page pageId
     var pageTexture = atlas.GetPageTexture(pageId);
@@ -265,7 +265,7 @@ if (atlas.TryPack(sfTexture, srcRect, out var packedRect, out var pageId))
 
 ```csharp
 // Get the texture for a specific page
-SFTexture pageTexture = atlas.GetPageTexture(pageId);
+Texture pageTexture = atlas.GetPageTexture(pageId);
 ```
 
 ### Metrics
