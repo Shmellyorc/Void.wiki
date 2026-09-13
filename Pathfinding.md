@@ -1,21 +1,19 @@
-Void's pathfinding system helps characters navigate through your game world. It supports multiple algorithms with configurable heuristics, diagonal movement modes, and custom cost functions.
+# Pathfinding
 
-## Overview
-The pathfinding system is built around a graph of points connected by edges. Each edge has a cost, and the system finds the lowest-cost path between two points.
+VOID's `AStar2D` stores a 2D navigation graph and can search it with A*, Dijkstra, BFS, or Greedy Best-First.
 
-## Supported Algorithms
-- **A***: Heuristic-guided search. The default and most commonly used algorithm. Uses a heuristic to guide the search toward the goal, making it fast and efficient.
-- **Dijkstra**: No heuristic. Finds the shortest path to all nodes. Slower than A* but guarantees the optimal path without needing a heuristic. Useful for flow fields and weighted graphs.
-- **BFS**: Unweighted breadth-first search. Fastest when all moves cost the same. Good for simple grids and unweighted pathfinding.
-- **Greedy Best-First**: Heuristic only. Fastest but may not find the optimal path. Good when speed is more important than accuracy.
+It also supports weighted points, directed connections, diagonal rules, partial paths, custom cost/heuristic callbacks, neighbor filtering, and flow fields.
 
 ## Creating a Pathfinder
+
 ```csharp
-var pathfinder = new AStar2D(initialCapacity: 1000);
+using var pathfinder = new AStar2D(initialCapacity: 1000);
 ```
 
-## Adding Nodes
-Add points to the graph:
+Capacity grows automatically when needed. Reserving enough space up front avoids some array resizing.
+
+## Adding Points
+
 ```csharp
 pathfinder.AddPoint(0, new Vect2(0, 0));
 pathfinder.AddPoint(1, new Vect2(10, 0));
@@ -23,167 +21,290 @@ pathfinder.AddPoint(2, new Vect2(10, 10));
 pathfinder.AddPoint(3, new Vect2(0, 10));
 ```
 
-Each node has an ID and a position in world space.
+Each point has:
 
-## Node IDs from Map Positions
+- a non-negative integer ID
+- a position
+- a weight scale
+- an enabled/disabled state
 
-When building a pathfinding graph for a tile-based map, you need to convert tile positions to node IDs. Use MapHelper.To1D to convert a Vect2 position to a 1D index:
+The built-in movement cost is the Euclidean distance between connected points multiplied by the **destination** point's weight scale.
 
 ```csharp
-int nodeId = MapHelper.To1D(location, mapWidth);
+pathfinder.SetPointWeightScale(2, 3f);
+pathfinder.SetPointDisabled(3, true);
 ```
 
-Add nodes in a loop:
-```csharp
-for (int y = 0; y < mapHeight; y++)
-{
-    for (int x = 0; x < mapWidth; x++)
-    {
-        var location = new Vect2(x, y);
-        int nodeId = MapHelper.To1D(location, mapWidth);
-        pathfinder.AddPoint(nodeId, MapHelper.MapToWorld(location, tileSize));
-    }
-}
-```
+## Node IDs from Tile Positions
 
-Connect adjacent tiles:
+For a tile map, `MapHelper.To1D` is convenient for stable IDs:
+
 ```csharp
 for (int y = 0; y < mapHeight; y++)
 {
     for (int x = 0; x < mapWidth; x++)
     {
-        var current = new Vect2(x, y);
-        int currentId = MapHelper.To1D(current, mapWidth);
+        var tile = new Vect2(x, y);
+        int id = MapHelper.To1D(tile, mapWidth);
 
-        // Check neighbors (right, down)
-        if (x + 1 < mapWidth)
-        {
-            var right = new Vect2(x + 1, y);
-            int rightId = MapHelper.To1D(right, mapWidth);
-            pathfinder.ConnectPoints(currentId, rightId);
-        }
-
-        if (y + 1 < mapHeight)
-        {
-            var down = new Vect2(x, y + 1);
-            int downId = MapHelper.To1D(down, mapWidth);
-            pathfinder.ConnectPoints(currentId, downId);
-        }
+        pathfinder.AddPoint(
+            id,
+            MapHelper.MapToWorld(tile, tileSize));
     }
 }
 ```
 
-This approach keeps your pathfinding graph aligned with your tile map without manual ID management.
+See [MapHelper](MapHelper) for map/world conversion helpers.
 
-## Connecting Nodes
-Connect points to form paths:
+## Connecting Points
+
+Connections are bidirectional by default:
+
 ```csharp
 pathfinder.ConnectPoints(0, 1);
 pathfinder.ConnectPoints(1, 2);
-pathfinder.ConnectPoints(2, 3);
-pathfinder.ConnectPoints(3, 0);
 ```
 
-Connections are bidirectional by default. The cost of a connection is the distance between points.
+Create a directed connection:
 
-## Finding a Path
-Get the shortest path between two nodes:
 ```csharp
-var path = pathfinder.GetPath(0, 2);
-// path contains node IDs: [0, 1, 2]
+pathfinder.ConnectPoints(
+    2,
+    3,
+    bidirectional: false);
 ```
 
-The returned path is a list of node IDs from start to end.
+Disconnect points:
+
+```csharp
+pathfinder.DisconnectPoints(0, 1);
+```
+
+Check a connection:
+
+```csharp
+bool connected =
+    pathfinder.ArePointsConnected(0, 1);
+```
+
+## Finding Paths
+
+### IDs
+
+Use `GetIdPath` when you want graph IDs:
+
+```csharp
+List<int> path =
+    pathfinder.GetIdPath(0, 2);
+```
+
+The result contains the start and final point IDs.
+
+### Positions
+
+Use `GetPointPath` or `GetPath` when you want stored positions:
+
+```csharp
+List<Vect2> path =
+    pathfinder.GetPointPath(0, 2);
+
+// GetPath is the position-returning convenience form.
+List<Vect2> same =
+    pathfinder.GetPath(0, 2);
+```
+
+An impossible path returns an empty list.
+
+### Partial Paths
+
+If the target cannot be reached, VOID can return a path to the reachable point judged closest to the target:
+
+```csharp
+List<int> partial =
+    pathfinder.GetIdPath(
+        startId,
+        targetId,
+        allowPartialPath: true);
+```
+
+## Algorithms
+
+The default algorithm is A*.
+
+```csharp
+pathfinder.DefaultAlgorithm =
+    PathAlgorithm.AStar;
+```
+
+Available algorithms:
+
+| Algorithm | Behavior |
+|---|---|
+| `AStar` | Accumulated path cost plus heuristic |
+| `Dijkstra` | Accumulated path cost only |
+| `BFS` | Edge count; ignores edge weights |
+| `GreedyBestFirst` | Heuristic only; fast but not guaranteed optimal |
+
+Override it for one query:
+
+```csharp
+var path = pathfinder.GetIdPath(
+    startId,
+    targetId,
+    algorithm: PathAlgorithm.Dijkstra);
+```
 
 ## Heuristics
-The algorithm uses a heuristic to guide the search. Different heuristics work better for different movement types:
-- **Manhattan**: |dx| + |dy|. Best for 4-directional movement where diagonal movement is not allowed.
-- **Euclidean**: sqrt(dx² + dy²). Best for free movement in any direction.
-- **Octile**: max(dx,dy) + (sqrt(2)-1) × min(dx,dy). Best for 8-directional movement with diagonal costs.
-- **Chebyshev**: max(dx,dy). Best for 8-directional movement where diagonal costs are equal to straight costs.
 
-Set the heuristic:
+The default heuristic is `Heuristic.Octile`.
+
 ```csharp
-pathfinder.SetHeuristic(HeuristicFormula.Octile);
+pathfinder.DefaultHeuristic =
+    Heuristic.Octile;
+```
+
+Available heuristics:
+
+- `None`
+- `Manhattan`
+- `Euclidean`
+- `Octile`
+- `Chebyshev`
+
+Override it per query:
+
+```csharp
+var path = pathfinder.GetIdPath(
+    startId,
+    targetId,
+    heuristic: Heuristic.Manhattan);
 ```
 
 ## Diagonal Movement
-Control how diagonal movement works:
-- **Always**: Characters can walk diagonally anywhere.
-- **Never**: Characters can only walk up, down, left, and right.
-- **AtLeastOneWalkable**: Diagonal allowed if at least one adjacent tile is walkable. Useful for preventing corner-cutting.
-- **OnlyIfNoObstacles**: Diagonal allowed only if both adjacent tiles are free. Prevents characters from clipping through corners.
+
+The default mode is `DiagonalMode.Always`.
 
 ```csharp
-pathfinder.DiagonalMode = DiagonalMode.AtLeastOneWalkable;
+pathfinder.DefaultDiagonalMode =
+    DiagonalMode.AtLeastOneWalkable;
 ```
+
+Modes:
+
+| Mode | Behavior |
+|---|---|
+| `Always` | Allows geometrically diagonal connections |
+| `Never` | Rejects connections whose endpoints differ on both axes |
+| `AtLeastOneWalkable` | Requires at least one adjacent corner point to exist and be enabled |
+| `OnlyIfNoObstacles` | Requires both adjacent corner points to exist and be enabled |
+
+The corner-checking modes are intended for grid-like graphs where those axis-aligned corner points exist.
+
+## Custom Costs
+
+Callbacks receive **point IDs**, not positions.
+
+Custom movement cost:
+
+```csharp
+pathfinder.ComputeCostOverride = (fromId, toId) =>
+{
+    Vect2 from = pathfinder.GetPointPosition(fromId);
+    Vect2 to = pathfinder.GetPointPosition(toId);
+
+    float distance = Vect2.Distance(from, to);
+    float terrain = GetTerrainCost(toId);
+
+    return distance * terrain;
+};
+```
+
+Custom heuristic:
+
+```csharp
+pathfinder.EstimateCostOverride = (fromId, targetId) =>
+{
+    return Vect2.Distance(
+        pathfinder.GetPointPosition(fromId),
+        pathfinder.GetPointPosition(targetId));
+};
+```
+
+Pathfinding expects custom movement costs to be finite and non-negative.
+
+## Neighbor Filtering
+
+Enable the filter, then return `true` for an outgoing connection that should be rejected:
+
+```csharp
+pathfinder.NeighborFilterEnabled = true;
+
+pathfinder.FilterNeighborOverride =
+    (fromId, toId) =>
+        IsTemporarilyBlocked(fromId, toId);
+```
+
+The callback is ignored while `NeighborFilterEnabled` is `false`.
 
 ## Flow Fields
-Flow fields are optimized for crowd movement. They calculate the direction to move at every node, allowing thousands of units to follow the same path with a single calculation.
 
-Compute a flow field to a target:
+A flow field precomputes the next step toward one target. It is useful when many units share the same destination.
+
 ```csharp
-var flowField = pathfinder.ComputeFlowField(targetId);
+FlowField field =
+    pathfinder.ComputeFlowField(targetId);
 ```
 
-Get the direction for a specific node:
+Use the next node:
+
 ```csharp
-var direction = flowField.GetDirection(0);
+int next =
+    field.GetNextNode(currentNodeId);
 ```
 
-Use it for each unit:
+Or use a normalized direction:
+
 ```csharp
-foreach (var unit in units)
+Vect2 direction =
+    field.GetDirection(currentNodeId);
+```
+
+Check whether an entry exists:
+
+```csharp
+if (field.HasNode(currentNodeId))
 {
-    var direction = flowField.GetDirection(unit.CurrentNode);
-    unit.MoveInDirection(direction);
+    unit.MoveInDirection(
+        field.GetDirection(currentNodeId));
 }
 ```
 
-Flow fields are much faster than calculating separate paths for each unit when you have many units going to the same target.
+Flow fields respect directed connections, disabled points, `DefaultDiagonalMode`, custom movement costs, and the enabled neighbor filter at the time they are computed. Recompute the field after changing graph state that affects traversal.
 
-## Custom Costs
-Override the cost of moving between nodes:
+## Useful Graph Queries
+
 ```csharp
-pathfinder.ComputeCostOverride = (nodeA, nodeB) =>
-{
-    float baseCost = Vect2.Distance(nodeA, nodeB);
-    float terrainCost = GetTerrainCost(nodeB);
-    return baseCost * terrainCost;
-};
+int count = pathfinder.PointCount;
+int capacity = pathfinder.PointCapacity;
+
+List<int> ids = pathfinder.GetPointIds();
+
+int freeId = pathfinder.GetAvailablePointId();
+int nearest = pathfinder.GetClosestPoint(worldPosition);
+
+Vect2 nearestOnConnection =
+    pathfinder.GetClosestPositionInSegment(worldPosition);
 ```
 
-Override the heuristic estimate:
+## Reusing a Pathfinder
+
+`Clear()` removes all points and connections while retaining allocated capacity:
+
 ```csharp
-pathfinder.EstimateCostOverride = (nodeA, nodeB) =>
-{
-    return Vect2.Distance(nodeA, nodeB);
-};
+pathfinder.Clear();
 ```
 
-Filter which neighbors are considered:
-```csharp
-pathfinder.FilterNeighborOverride = (neighbor) =>
-{
-    return !IsBlocked(neighbor);
-};
-```
-
-## Node Capacity
-Set the initial capacity to avoid reallocations:
-```csharp
-var pathfinder = new AStar2D(initialCapacity: 1000);
-```
-
-The capacity grows automatically if needed, but pre-allocating improves performance.
-
-## Performance
-Pathfinding performance depends on several factors:
-- **Node count**: More nodes means slower searches.
-- **Heuristic accuracy**: Better heuristics guide the search faster.
-- **Cost function complexity**: Expensive cost functions slow down searches.
-
-For real-time pathfinding, keep node counts reasonable and use efficient heuristics.
+This is useful when rebuilding a graph without reallocating all backing storage.
 
 ---
 

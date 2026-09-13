@@ -1,129 +1,201 @@
-Void's logging system provides asynchronous, thread-safe logging with multiple output destinations. It runs on a background thread so logging never blocks your game loop.
+# Logging
+
+VOID provides asynchronous process-wide logging through `Logger.Instance`.
+
+Messages can use levels, categories, composite formatting, exceptions, and custom sinks.
 
 ## Basic Usage
-Get the logger instance and start logging:
-```csharp
-var logger = Logger.Instance;
 
-logger.Info("Game started");
-logger.Warning("Low memory warning");
-logger.Error("Failed to load texture", exception);
+```csharp
+var logger =
+    Logger.Instance;
+
+logger.Debug(
+    "Loading level");
+
+logger.Info(
+    "Game started");
+
+logger.Warning(
+    "Low memory warning");
+
+try
+{
+    LoadSomething();
+}
+catch (Exception ex)
+{
+    logger.Error(
+        ex,
+        "Failed to load content");
+}
 ```
 
-**Log Levels**
-- **Debug**: Development and troubleshooting messages
-- **Info**: Normal application operation
-- **Warning**: Potentially problematic situations
-- **Error**: Recoverable failures
-- **Fatal**: Unrecoverable failures that may cause termination
+Formatted messages use the normal composite-format style:
 
-Messages below the minimum level are discarded. Set the minimum level:
 ```csharp
-logger.SetLevel(LogLevel.Info);  // Debug messages will be ignored
+logger.Info(
+    "Player position: {0}, {1}",
+    x,
+    y);
 ```
+
+## Log Levels
+
+| Level | Use |
+|---|---|
+| `Debug` | Development/troubleshooting detail |
+| `Info` | Normal application operation |
+| `Warning` | Potential problem that can continue |
+| `Error` | Failure that may still allow continued operation |
+| `Fatal` | Severe failure; writes and flushes immediately |
+| `None` | Suppresses normal log output when used as the minimum level |
+
+Set the minimum:
+
+```csharp
+logger.SetLevel(
+    LogLevel.Info);
+```
+
+Messages below the configured level are discarded before formatted arguments are expanded.
 
 ## Categories
-Categories help organize logs by subsystem. Use the WithCategory methods:
+
+Use the `WithCategory` methods to group output by subsystem:
+
 ```csharp
-logger.InfoWithCategory("Network", "Connected to server");
-logger.WarningWithCategory("Audio", "Failed to load sound");
-logger.ErrorWithCategory("Graphics", exception, "Shader compilation failed");
+logger.InfoWithCategory(
+    "Network",
+    "Connected to server");
+
+logger.WarningWithCategory(
+    "Audio",
+    "Voice pool is nearly full");
+
+logger.ErrorWithCategory(
+    "Assets",
+    exception,
+    "Failed to load player texture");
 ```
 
-## Sinks
-Sinks are destinations where log messages are written. Console and File sinks are automatically added at startup based on your GameSettings. You don't need to add them manually.
+## Fatal vs Critical
 
-To add additional custom sinks:
+`Fatal` writes the entry and flushes queued logs:
+
 ```csharp
-Logger.Instance.AddSink(new DatabaseSink());
+Logger.Instance.Fatal(
+    "Renderer initialization failed");
 ```
 
-**Console Sink**
-Writes color-coded output to the console. Added automatically based on your settings.
+`Critical` is intentionally stronger.
 
-**File Sink**
-Writes to daily rotating files with size-based rollover. Added automatically based on your settings.
+It writes crash-style details, includes a stack trace, flushes pending logs, and then throws an `InvalidOperationException`:
 
-The FileSink creates daily files in the specified folder. When a file exceeds the maximum size, a new file is created for the same day. Old files are automatically cleaned up.
+```csharp
+Logger.Instance.CriticalWithCategory(
+    "Renderer",
+    "Framebuffer creation failed");
+```
+
+Use `Critical` only when continuing execution is not valid.
 
 ## Automatic Sinks
-The engine automatically adds ConsoleSink and FileSink when the game starts.
 
-ConsoleSink is always added. It writes color-coded output to the console window.
+When `Game` starts, VOID adds:
 
-FileSink is added if the application path is valid. Logs are written to:
-- **Windows**: %APPDATA%/Company/Game/Logs/
-- **macOS**: ~/Library/Application Support/Company/Game/Logs/
-- **Linux**: ~/.config/Company/Game/Logs/
+- `ConsoleSink`
+- `FileSink`
 
-If you're not using application data, logs are written to a Logs folder in your game's root directory.
+The logger level and file retention settings come from `GameSettings`.
 
-Both sinks are configured through GameSettings:
-- **SetLogMinLevel**: Controls the minimum log level for both sinks
-- **SetLogMaxFileSizeMB**: Controls the maximum size of each log file
-- **SetLogMaxFiles**: Controls how many log files to keep
+Configure them before `Build()`:
 
-## Performance
-The logging system is designed for high performance:
+```csharp
+var settings =
+    GameSettings.Instance
+        .SetLogMinLevel(
+            LogLevel.Info)
+        .SetLogMaxFileSizeMB(10)
+        .SetLogMaxFiles(10)
+        .Build();
+```
 
-- **Asynchronous processing**: Messages are queued and written on a background thread
-- **Batch processing**: Messages are processed in batches of 100 for efficiency
-- **Queue limit**: Maximum of 10,000 messages to prevent unbounded memory growth
-- **Discard threshold**: Messages below the minimum level are discarded immediately
-- **Non-blocking**: Logging calls return immediately without waiting for disk I/O
+Log files are written under `Game.Instance.ApplicationLogFolder`.
 
-**Flushing**
-Fatal messages automatically flush the queue to ensure critical errors are written immediately. You can also manually flush:
+See [Game Class → Application Folders](Game-Class#application-folders).
+
+## File Rotation
+
+`FileSink` creates daily files:
+
+```text
+log_13-09-2026.txt
+```
+
+When a file reaches the configured size limit, the sink rolls to numbered files:
+
+```text
+log_13-09-2026_1.txt
+log_13-09-2026_2.txt
+```
+
+Retention cleanup removes older matching log files once the configured maximum count is exceeded.
+
+## Performance and Threading
+
+The logger:
+
+- queues entries for a background writer thread
+- processes entries in batches
+- bounds the queue to prevent unlimited memory growth
+- serializes sink writes
+- isolates sink failures so one sink does not stop the others
+- can be called from multiple threads
+
+The current queue limit is 10,000 entries and the worker processes batches of up to 100 entries.
+
+## Flushing
+
+Force queued entries to be written:
+
 ```csharp
 Logger.Instance.Flush();
 ```
 
+Fatal and Critical paths flush automatically.
+
 ## Custom Sinks
-Create custom sinks by implementing ILogSink:
+
+Implement `ILogSink`:
+
 ```csharp
-public class DatabaseSink : ILogSink
+public sealed class DatabaseSink
+    : ILogSink
 {
-    public void Write(LogEntry entry)
+    public void Write(
+        LogEntry entry)
     {
-        // Send log entry to a database
-        var json = JsonSerializer.Serialize(entry);
-        // ... send to database
+        // Store or forward the entry.
     }
 }
 ```
 
-Add it to the logger:
+Register it:
+
 ```csharp
-Logger.Instance.AddSink(new DatabaseSink());
+Logger.Instance.AddSink(
+    new DatabaseSink());
 ```
 
-## GameSettings
-Configure logging through GameSettings:
+Remove it later if needed:
+
 ```csharp
-GameSettings.Instance
-    .SetLogMinLevel(LogLevel.Info)
-    .SetLogMaxFileSizeMB(10)
-    .SetLogMaxFiles(10);
+Logger.Instance.RemoveSink(
+    sink);
 ```
 
-The minimum log level filters messages below the specified level. The maximum file size and file count control the FileSink's behavior.
-
-## Example: Complete Setup
-```csharp
-var settings = GameSettings.Instance
-    .SetAppCompany("MyStudio")
-    .SetAppName("MyGame")
-    .SetLogMinLevel(LogLevel.Info)
-    .SetLogMaxFileSizeMB(5)
-    .SetLogMaxFiles(20)
-    .Build();
-
-// Add custom sinks if needed
-Logger.Instance.AddSink(new DatabaseSink());
-
-// Start logging
-Logger.Instance.Info("Game initialized successfully");
-```
+See [Extensibility → Custom Log Sink](Extensibility#custom-log-sink).
 
 ---
 

@@ -1,124 +1,293 @@
-Void's asset system handles loading, caching, and managing all your game assets: textures, sounds, fonts, levels, and shaders. It's designed to be simple to use while handling complexity behind the scenes.
+# Asset Management
+
+VOID's asset system loads, caches, unloads, and reloads game content through a mount-based virtual file system.
+
+Game code asks for a virtual path. `AssetManager` searches the active mounts in order, creates the requested asset type, caches it, and handles its reloadable lifecycle.
 
 ## Loading Assets
-Loading an asset is straightforward. You call the asset manager and tell it what type you want and the path to the file.
+
 ```csharp
-var texture = AssetManager.Instance.Load<Texture>("player.png");
-var sound = AssetManager.Instance.Load<Sound>("explosion.wav");
-var font = AssetManager.Instance.Load<SpriteFont>("Fonts/arial.png");
-var level = AssetManager.Instance.Load<LDtkMap>("Maps/level1.ldtk");
+var texture =
+    AssetManager.Instance.Load<Texture>(
+        "Graphics/player.png");
+
+var sound =
+    AssetManager.Instance.Load<Sound>(
+        "Audio/explosion.wav");
+
+var map =
+    AssetManager.Instance.Load<LDtkMap>(
+        "Maps/level1.ldtk");
+
+var shader =
+    AssetManager.Instance.Load<Shader>(
+        "Shaders/glow.shader");
 ```
 
-The asset manager finds files through the mount system. By default, it looks in the Content folder of your project. The path is relative to the content root.
+Paths are relative to `GameSettings.Instance.AppContentRoot`.
+
+The first active mount containing the path wins.
 
 ## Asset Caching
-When you load an asset, the asset manager keeps it in memory. If you request the same asset again, you get the cached version. Loading from cache is instant. No disk I/O, no parsing, no decompression. Just a dictionary lookup.
+
+Loading the same normalized path again returns the cached asset instead of recreating it.
+
+```csharp
+var a =
+    AssetManager.Instance.Load<Texture>(
+        "Graphics/player.png");
+
+var b =
+    AssetManager.Instance.Load<Texture>(
+        "Graphics/player.png");
+
+// Same cached asset.
+```
+
+Cached assets can still be unloaded by the eviction system. Their source data is retained so they can become valid again when loaded later.
 
 ## Automatic Eviction
-Assets are automatically unloaded after a configurable idle time. If you haven't used an asset for 30 minutes (configurable), the asset manager evicts it from memory. It reloads automatically when requested again. This keeps memory usage under control without manual management.
 
-You can adjust the eviction timeout with GameSettings:
+Managed assets track `LastAccessTime`.
+
+When an asset load reaches an eviction check interval, VOID can unload one valid cached asset that has been idle longer than the configured timeout.
+
+Defaults are currently:
+
+- 30 minutes idle before eviction
+- periodic checks controlled by `AssetCheckIntervalMinutes`
+
+Configure them at startup:
+
 ```csharp
-GameSettings.Instance.SetAssetEviction(15);  // Evict after 15 minutes
+GameSettings.Instance
+    .SetAssetEviction(30)
+    .SetAssetCheckIntervalMinutes(5);
 ```
 
-You can also adjust how often the asset manager checks for expired assets:
-```csharp
-GameSettings.Instance.SetAssetCheckIntervalMinutes(5);  // Check every 5 minutes
-```
+`SetAssetEviction` accepts 15 through 240 minutes. The check interval accepts 1 through 60 minutes.
+
+Eviction calls `Unload()`, not final disposal. A managed asset should therefore retain enough source data to support a later `Load()`.
 
 ## Supported Asset Types
-- Texture: .png, .jpg, .bmp, .tga, .gif — Load with Load<Texture>()
-- Sound: .wav, .ogg, .mp3, .flac — Load with Load<Sound>()
-- Shader: .shader — Load with Load<Shader>()
-- LDtkMap: .ldtk, .json — Load with Load<LDtkMap>()
-- SpriteFont: .png — Load with LoadSpriteFont() or Load<SpriteFont>()
-- Spritesheet: .sheet, .json — Load with Load<Spritesheet>()
+
+Built-in loaders include:
+
+- `Texture`
+- `Sound`
+- `Shader`
+- `LDtkMap`
+- `SpriteFont`
+- `Spritesheet`
+
+For system-specific details, see:
+
+- [Rendering](Rendering)
+- [Audio](Audio)
+- [LDtk Overview](LDtk-Overview)
 
 ## Loading Fonts with Settings
-SpriteFonts support custom settings like character sets, spacing, and line spacing. The recommended approach is to load the font once with your custom settings, then use Load<SpriteFont> or TryLoad<SpriteFont> everywhere else in your code.
 
-Load the font with settings on startup:
+Load a `SpriteFont` with its settings once:
+
 ```csharp
-var font = AssetManager.Instance.LoadSpriteFont(
-    "Fonts/arial.png",
-    spacing: 0f,
-    lineSpacing: 1.2f,
-    charset: SpriteFont.CharsetFull
-);
+var font =
+    AssetManager.Instance.LoadSpriteFont(
+        "Fonts/arial.png",
+        spacing: 0f,
+        lineSpacing: 1.2f,
+        charset: SpriteFont.CharsetFull);
 ```
 
-The LoadSpriteFont method accepts three optional parameters:
-- spacing: Additional space between characters (default: 0)
-- lineSpacing: Space between lines of text (default: 0)
-- charset: Which characters to include in the font (default: CharsetFull)
+Later loads of the same path return the cached font:
 
-After the font is loaded with your settings, any subsequent call to `Load<SpriteFont>("Fonts/arial.png")` or `TryLoad<SpriteFont>("Fonts/arial.png")` will return the cached font with the same settings. You don't need to pass settings again.
-
-This keeps your code clean and ensures consistent appearance throughout your game. This also applies to all asset types that have custom load functions.
+```csharp
+var sameFont =
+    AssetManager.Instance.Load<SpriteFont>(
+        "Fonts/arial.png");
+```
 
 ## Custom Asset Types
-You can register your own asset types. Create a class that implements IAsset, then register it with the asset manager.
+
+A custom asset implements `IAsset`.
+
+The important lifecycle rule is:
+
+- `Load()` makes the asset usable and refreshes `LastAccessTime`
+- `Unload()` releases reloadable resources but keeps enough source data to load again
+- `Dispose()` performs final cleanup
+
+Example:
+
 ```csharp
-public class MyAsset : IAsset
+public sealed class DialogueAsset : IAsset
 {
     public uint Id { get; }
     public string Tag { get; }
     public byte[] Data { get; }
-    public bool IsValid { get; }
-    public AssetType Type => AssetType.Normal;
-    public DateTime LastAccessTime { get; }
 
-    public void Load() { /* Load from Data */ }
-    public void Unload() { /* Unload resources */ }
-    public void Dispose() { /* Clean up */ }
+    public bool IsValid { get; private set; }
+
+    public AssetType Type =>
+        AssetType.Normal;
+
+    public DateTime LastAccessTime
+    {
+        get;
+        private set;
+    }
+
+    public DialogueAsset(
+        uint id,
+        byte[] data,
+        string tag)
+    {
+        Id = id;
+        Data = data;
+        Tag = tag;
+    }
+
+    public void Load()
+    {
+        // Parse/create reloadable state from Data.
+        LastAccessTime = DateTime.Now;
+        IsValid = true;
+    }
+
+    public void Unload()
+    {
+        // Release reloadable resources.
+        IsValid = false;
+    }
+
+    public void Dispose()
+    {
+        Unload();
+    }
 }
 ```
 
-Once your class is defined, register it with the asset manager:
+Register it:
+
 ```csharp
-AssetManager.Instance.RegisterAssetType<MyAsset>(
-    new[] { ".myasset", ".mya" },
-    (id, data, tag) => new MyAsset(id, data, tag)
-);
+AssetManager.Instance
+    .RegisterAssetType<DialogueAsset>(
+        new[] { ".dialogue" },
+        (id, data, tag) =>
+            new DialogueAsset(
+                id,
+                data,
+                tag));
 ```
 
-After registration, you load your custom assets the same way as built-in types.
+Then load it normally:
+
 ```csharp
-var myAsset = AssetManager.Instance.Load<MyAsset>("data.myasset");
+var dialogue =
+    AssetManager.Instance
+        .Load<DialogueAsset>(
+            "Dialogue/intro.dialogue");
 ```
+
+See [Extensibility](Extensibility) for more extension examples.
 
 ## Mount System
-The asset manager uses a mount system to find files. Mounts are searched in priority order. The default mount is the Content folder in your project root.
 
-You can add additional mounts:
+`AssetManager` searches mounts from first to last.
+
+The normal loose-file content mount is present by default. On macOS, VOID also installs its platform content mount as needed.
+
+Add a custom mount at highest priority:
+
 ```csharp
-var pack = AssetManager.Instance.LoadPack("GameAssets.pack", "GameAssets.key");
-AssetManager.Instance.AddMountToStart(pack);
+AssetManager.Instance
+    .AddMountToStart(
+        new MyMount());
 ```
 
-This loads an encrypted pack as a mount. The asset manager will search the pack before the Content folder. Once a pack is loaded, your existing asset paths don't change. Whether assets are loose files in Content or packed into an encrypted archive, `Load<Texture>("player.png")` works the same way. Converting to a pack requires no code changes or restructuring.
+Lowest priority:
 
-You can load multiple packs if you split your assets by type. For example, you might have one pack for graphics, another for sounds, and a third for levels. This keeps your project organized and allows for selective updates.
-
-The mount system also supports indexed packs. If your project is large or you have multiple teams working on different parts, you can split a pack into multiple files:
 ```csharp
-GameAssets-0.pack
-GameAssets-1.pack
-GameAssets-2.pack
+AssetManager.Instance
+    .AddMountToEnd(
+        new MyMount());
 ```
 
-The LoadAllPacks method automatically discovers and mounts all indexed packs in a directory. Each pack is mounted in order, and the asset manager searches them sequentially. This allows you to distribute updates or DLC as additional indexed packs without rebuilding the entire archive.
+Or insert at a specific position:
 
-You can also add custom mounts for other sources:
 ```csharp
-AssetManager.Instance.AddMountToEnd(new NetworkMount("//server/assets/"));
+AssetManager.Instance
+    .InsertMount(
+        1,
+        new MyMount());
 ```
 
-Mounts can be added to the start or end of the search order. Mounts added to the start are searched first. Mounts added to the end are searched last.
+## Loading a Pack
+
+`LoadPack` **creates a pack mount**. It does not automatically add that mount to the asset search order.
+
+```csharp
+var pack =
+    AssetManager.Instance.LoadPack(
+        "GameAssets.pack");
+
+AssetManager.Instance
+    .AddMountToStart(pack);
+```
+
+If `GameAssets.key` is beside `GameAssets.pack`, VOID discovers it automatically.
+
+You can provide a key path explicitly:
+
+```csharp
+var pack =
+    AssetManager.Instance.LoadPack(
+        "GameAssets.pack",
+        "Keys/GameAssets.key");
+
+AssetManager.Instance
+    .AddMountToStart(pack);
+```
+
+Once mounted, game code uses the same virtual asset paths whether data comes from loose files or a pack.
+
+## Loading Multiple Packs
+
+`LoadAllPacks` opens each top-level `.pack` file in a content directory and returns the mounts that opened successfully.
+
+It does **not** add them to the search order automatically:
+
+```csharp
+var packs =
+    AssetManager.Instance
+        .LoadAllPacks("Packs");
+
+foreach (var pack in packs)
+{
+    AssetManager.Instance
+        .AddMountToEnd(pack);
+}
+```
+
+Choose `AddMountToStart`, `AddMountToEnd`, or `InsertMount` based on the priority you want.
+
+## Clearing Mounts
+
+Restore VOID's default mount configuration:
+
+```csharp
+AssetManager.Instance.ClearMounts();
+```
 
 ## Asset Packer Integration
-Void assets can be packed into encrypted archives. See the [Asset Packer](Asset-Packer) page for details.
+
+VOID's pack system provides authenticated encryption, compression, integrity checking, streaming reads, and incremental updates.
+
+See:
+
+- [Asset Packer](Asset-Packer)
+- [CLI Tool](CLI-Tool)
+- [Mod Support](Mod-Support)
 
 ---
 

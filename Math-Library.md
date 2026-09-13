@@ -12,6 +12,14 @@ Void includes a comprehensive set of math utilities for game development. Each t
 
 ---
 
+## Matrix
+
+| Type | Description |
+|------|-------------|
+| [Matrix](Matrix) | VOID-owned 4x4 matrix used by cameras, shaders, and the renderer-neutral 2D pipeline |
+
+---
+
 ## Geometric Types
 
 | Type | Description |
@@ -32,7 +40,7 @@ Void includes a comprehensive set of math utilities for game development. Each t
 
 | Type | Description |
 |------|-------------|
-| [Easing](Easing) | 33 easing functions across 11 families with In, Out, InOut, and OutIn variants |
+| [Easing](Easing) | 41 easing types: Linear plus 10 In/Out/InOut/OutIn curve families |
 
 ---
 
@@ -40,7 +48,7 @@ Void includes a comprehensive set of math utilities for game development. Each t
 
 | Type | Description |
 |------|-------------|
-| [FastRandom](FastRandom) | High-performance thread-safe random number generator using Xorshift128 |
+| [FastRandom](FastRandom) | Xorshift128 generator with thread-local `Shared` instances and deterministic seeding |
 
 ---
 

@@ -1,3 +1,5 @@
+# Atlas Manager
+
 The Atlas Manager is a texture atlasing system that automatically packs textures into larger texture pages to reduce draw calls and improve rendering performance. It handles page allocation, texture packing, LRU eviction, and fragmentation management.
 
 ---
@@ -131,6 +133,24 @@ public interface IAtlasPacker
 }
 ```
 
+A custom packer selected through `GameSettings.SetAtlasPacker(...)` must also provide a public constructor with this shape:
+
+```csharp
+public MyPacker(int width, int height)
+```
+
+The packer owns **allocation geometry only**. It does not upload pixels or own renderer resources.
+
+Important contract rules:
+
+- successful rectangles must stay inside the page and preserve the requested width/height
+- live rectangles must not overlap
+- `Free` must harmlessly ignore a rectangle that is not currently live
+- `Clear` must restore the full page to an empty allocation state
+- `Defrag` is transactional: if a complete replacement layout cannot be produced, keep the old layout and return no moves
+- `UsedSpace` and `TotalSpace` are **pixel area**, not byte counts
+- `Fragmentation` describes external free-space fragmentation, not how empty the page is
+
 ### Creating a Custom Packer
 
 You can implement your own packing algorithm by creating a class that implements `IAtlasPacker`.
@@ -179,11 +199,32 @@ public class MyCustomPacker : IAtlasPacker
         // Remove the rectangle, merge free space
     }
 
-    public float Fragmentation => 1f - ((float)_usedSpace / TotalSpace);
+    public float Fragmentation
+    {
+        get
+        {
+            int freeArea = TotalSpace - UsedSpace;
+            if (freeArea <= 0 || _freeRects.Count == 0)
+                return 0f;
+
+            float largestFreeArea =
+                _freeRects.Max(r => r.Width * r.Height);
+
+            return 1f - largestFreeArea / freeArea;
+        }
+    }
     public int UsedSpace => _usedSpace;
     public int TotalSpace => _width * _height;
 }
 ```
+
+`Fragmentation` should be approximately:
+
+```text
+1 - (largest currently allocatable free rectangle area / total free area)
+```
+
+An empty page reports `0`, and a completely full page also reports `0` because there is no free area to fragment.
 
 ### Registering a Custom Packer
 
@@ -264,28 +305,55 @@ if (atlas.TryPack(texture, srcRect, out var packedRect, out var pageId))
 ### Getting Page Textures
 
 ```csharp
-// Get the texture for a specific page
-Texture pageTexture = atlas.GetPageTexture(pageId);
+Texture pageTexture =
+    atlas.GetPageTexture(pageId);
 ```
+
+The returned texture is owned by the atlas manager. Do not dispose it yourself.
+
+A page can be temporarily unavailable while it has pending defragmentation moves, so code that directly inspects atlas pages should handle a `null` result.
 
 ### Metrics
 
 ```csharp
-// Get atlas metrics
 var metrics = atlas.GetMetrics();
 
-Console.WriteLine($"Pages: {metrics.UsedPages}/{metrics.TotalPages}");
-Console.WriteLine($"Usage: {metrics.PercentageFull:F1}%");
-Console.WriteLine($"Textures: {metrics.TextureCount}");
-Console.WriteLine($"Evictions: {metrics.EvictionCount}");
+Console.WriteLine(
+    $"Pages: {metrics.UsedPages}/{metrics.TotalPages}");
+
+Console.WriteLine(
+    $"Pixel area: {metrics.UsedPixelArea}/{metrics.TotalPixelArea}");
+
+Console.WriteLine(
+    $"Usage: {metrics.PercentageFull:F1}%");
+
+Console.WriteLine(
+    $"Textures: {metrics.TextureCount}");
+
+Console.WriteLine(
+    $"Evictions: {metrics.EvictionCount}");
 ```
+
+`TotalPixelArea` and `UsedPixelArea` are two-dimensional pixel area, not memory usage in bytes. The older `TotalSpaceBytes` and `UsedSpaceBytes` names remain compatibility aliases, but new code should prefer the pixel-area names.
 
 ### Processing Defragmentation
 
+`SpriteBatcher.Begin()` automatically processes the configured number of pending atlas moves:
+
 ```csharp
-// Process pending defragmentation moves (call once per frame)
-bool stillDefragging = atlas.ProcessPendingDefragMoves(maxMovesPerFrame: 10);
+GameSettings.Instance
+    .SetAtlasDefragMovesPerFrame(10);
 ```
+
+You can explicitly process more work during a loading screen or other safe point:
+
+```csharp
+bool stillDefragging =
+    atlas.ProcessPendingDefragMoves(
+        maxMovesPerFrame: 50);
+```
+
+A queued move is removed only after its required atlas regions have been uploaded successfully.
 
 ### Clearing
 
@@ -326,11 +394,14 @@ Over time, packing and freeing textures can leave fragmented free space that can
 
 ### Defragmentation Process
 
-1. Identify the most fragmented page
-2. Get all textures on that page
-3. Repack them into a clean atlas page
-4. Queue move operations for processing over multiple frames
-5. Update packed positions in the map
+1. Identify the most fragmented eligible page
+2. Ask its packer for a complete replacement layout
+3. If the layout is invalid or incomplete, leave the current layout unchanged
+4. If valid, queue the required region moves
+5. Process those moves incrementally over multiple frames
+6. Keep atlas lookups consistent as moves complete
+
+Custom `IAtlasPacker.Defrag()` implementations must follow the same transactional rule.
 
 ### Processing Moves
 
@@ -486,4 +557,10 @@ public void CheckAtlasHealth()
 
 ---
 
-**[Back to Home](Home)**
+**Related guides:
+
+- [Rendering → Draw vs DrawBypassAtlas](Rendering#draw-vs-drawbypassatlas)
+- [Asset Management → Automatic Eviction](Asset-Management#automatic-eviction)
+- [Migrating to 2.0 → Custom Atlas Packers](Migrating-to-2.0#custom-atlas-packers)
+
+[Back to Home](Home)**

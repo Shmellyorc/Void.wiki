@@ -90,7 +90,7 @@ yield return waitForDeath;
 ```
 
 ## Tweens (Animations)
-Tweens smoothly animate values over time with 33 easing functions.
+Tweens smoothly animate values over time with 41 easing types.
 
 **Basic Tween**
 ```csharp
@@ -278,7 +278,7 @@ bool running = CoroutineManager.Instance.IsRunning(handle);
 ```
 
 ## Easing Functions
-Void provides 33 easing functions across multiple families:
+Void provides 41 easing types across multiple families:
 
 - Linear
 - Quadratic (In, Out, InOut, OutIn)

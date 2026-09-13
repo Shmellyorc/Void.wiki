@@ -128,32 +128,26 @@ protected override void OnDraw(FrameTime frameTime)
 
 ## Cameras
 
-A `Camera` transforms between game-world coordinates and the render surface.
-
-```csharp
-var camera = new Camera
-{
-    Position = new Vect2(100, 100),
-    Zoom = 2f,
-    Bounds = new Rect2(0, 0, 1000, 1000)
-};
-```
-
-Use it when beginning a batch:
+Pass a `BaseCamera` to `Begin` when a batch should render in world space:
 
 ```csharp
 _batcher.Begin(
     SortMode.BackToFront,
-    BlendMode.Alpha,
-    camera);
+    camera: camera);
+
+_batcher.Draw(
+    texture,
+    worldPosition,
+    Color.White);
+
+_batcher.End();
 ```
 
-Coordinate conversion:
+The standard `Camera` supports position, zoom, rotation, world bounds, visible bounds, and screen/world conversion.
 
-```csharp
-Vect2 world = camera.ScreenToWorld(mousePosition);
-Vect2 screen = camera.WorldToScreen(entityPosition);
-```
+`SpriteBatcher` also uses the supplied camera's conservative `ViewBounds` for coarse destination-rectangle culling.
+
+See [Camera](Camera) for camera behavior and [Matrix](Matrix) for the matrix pipeline behind it.
 
 ## Texture Atlasing
 
@@ -223,6 +217,38 @@ glsl
 If `[language]` is omitted, GLSL is assumed.
 
 VOID's shader language enum also includes HLSL, SPIR-V, DXIL, MSL, and custom representations. Whether a representation works depends on the active renderer backend.
+
+## Render Targets
+
+Use a render target when you want to draw into a texture instead of directly into the main game surface:
+
+```csharp
+var target =
+    RenderTarget.Get(320, 180);
+
+target.Clear(Color.Transparent);
+
+_batcher.Begin(renderTarget: target);
+_batcher.Draw(texture, position, Color.White);
+_batcher.End();
+
+target.Display();
+
+Texture result =
+    target.GetTexture();
+```
+
+Return pooled targets when finished:
+
+```csharp
+RenderTarget.Return(target);
+```
+
+Render targets participate in the same renderer-neutral batching path as the main game surface.
+
+When drawing a render-target texture later, use `DrawBypassAtlas` so the runtime target is not copied into the texture atlas.
+
+See [Draw vs DrawBypassAtlas](#draw-vs-drawbypassatlas).
 
 ## Post-Processing
 

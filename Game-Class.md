@@ -69,13 +69,34 @@ game.Run();
 
 `OnUpdate` and `OnDraw` receive the current `FrameTime`.
 
-Use `DeltaTime` for frame-rate-independent movement:
+Use `DeltaTime` for frame-rate-independent gameplay movement:
 
 ```csharp
-position += velocity * frameTime.DeltaTime;
+position +=
+    velocity * frameTime.DeltaTime;
 ```
 
-When fixed timestep mode is enabled, VOID may run more than one update before a draw to catch up. Rendering still occurs once per presented frame.
+Useful timing values include:
+
+```csharp
+float scaled =
+    frameTime.DeltaTime;
+
+float real =
+    frameTime.UnscaledDeltaTime;
+
+TimeSpan total =
+    frameTime.TotalTime;
+
+float alpha =
+    frameTime.Alpha;
+```
+
+`TotalTime` accumulates the engine's clamped real frame time and is not multiplied by `TimeScale`.
+
+When fixed timestep mode is enabled, `ElapsedTime` represents the fixed update interval and VOID may run more than one update before a draw to consume accumulated time. Rendering still occurs once per presented frame.
+
+`Alpha` can be used to interpolate visual state between fixed updates.
 
 ## Window Access
 

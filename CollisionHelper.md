@@ -416,10 +416,10 @@ public sealed class CollisionDemo : Game
 
         // Gather input
         Vect2 move = Vect2.Zero;
-        if (input.IsHeld("MoveLeft")) move.X -= 1;
-        if (input.IsHeld("MoveRight")) move.X += 1;
-        if (input.IsHeld("MoveUp")) move.Y -= 1;
-        if (input.IsHeld("MoveDown")) move.Y += 1;
+        if (input.IsPressed("MoveLeft")) move.X -= 1;
+        if (input.IsPressed("MoveRight")) move.X += 1;
+        if (input.IsPressed("MoveUp")) move.Y -= 1;
+        if (input.IsPressed("MoveDown")) move.Y += 1;
 
         if (move.LengthSquared() > 0)
             move = move.Normalized();
@@ -481,5 +481,7 @@ public sealed class CollisionDemo : Game
 - [MathHelper](MathHelper)
 
 ---
+
+For camera behavior used in the complete example, see [Camera](Camera).
 
 [Back to Home](Home)

@@ -4,7 +4,7 @@ Easing functions control the rate of change of a value over time, producing diff
 
 ## Overview
 
-The easing library provides 33 different easing functions covering 11 families with four direction variants each: In, Out, InOut, and OutIn.
+The easing library provides 41 `EaseType` values: Linear plus 10 curve families with In, Out, InOut, and OutIn variants.
 
 | Family | Description |
 |--------|-------------|
@@ -32,6 +32,8 @@ The easing library provides 33 different easing functions covering 11 families w
 | **OutIn** | Starts fast, decelerates, then accelerates again |
 
 ---
+
+Input values outside `0..1` are clamped before the selected curve is evaluated. Back and Elastic curves may intentionally return values outside that normalized output range.
 
 ## Usage
 
@@ -171,9 +173,9 @@ while (elapsed < duration)
 
 | Feature | Description |
 |---------|-------------|
-| **33 easing functions** | 11 families × 4 directions |
+| **41 easing types** | Linear plus 10 families × 4 directions |
 | **Normalized input** | Values between 0 and 1 |
-| **Normalized output** | Values between 0 and 1 |
+| **Output behavior** | Most curves remain near 0..1; Back and Elastic intentionally overshoot |
 | **All families** | Quadratic, Cubic, Quartic, Quintic, Sine, Exponential, Circular, Back, Elastic, Bounce |
 
 ---

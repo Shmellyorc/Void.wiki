@@ -51,6 +51,10 @@ GameSettings.Instance
         WindowScaleMode.PixelPerfect);
 ```
 
+The logical viewport is also the coordinate space used by camera screen/world conversion. Raw mouse positions are window-relative, so keep the presentation scale in mind when using mouse coordinates with a camera.
+
+See [Camera → Screen and World Conversion](Camera#screen-and-world-conversion) and [Input → Mouse](Input#mouse).
+
 ## Runtime Changes
 
 Window setters queue changes.

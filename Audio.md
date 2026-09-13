@@ -125,7 +125,8 @@ instance.SoundLooped += (sender, e) =>
 instance.SoundStopped += (sender, e) =>
 {
     Console.WriteLine(
-        $"Stopped. Was playing: {e.WasPlaying}");
+        $"Stopped. Playing before stop: {e.WasPlaying}, " +
+        $"paused before stop: {e.WasPaused}");
 };
 
 instance.SoundError += (sender, e) =>
@@ -133,6 +134,8 @@ instance.SoundError += (sender, e) =>
     Console.WriteLine(e.ErrorMessage);
 };
 ```
+
+`SoundStoppedEventArgs.WasPlaying` and `WasPaused` describe the instance state captured immediately before `Stop()` changed it.
 
 ## Master and Category Volume
 

@@ -100,6 +100,8 @@ A real renderer also supplies implementations of VOID's graphics-resource contra
 
 VOID's batching layer submits backend-neutral `RenderCommand` values to the active `IGraphicsDevice`.
 
+Camera transforms use VOID's own matrix type. See [Matrix](Matrix) and [Camera → Matrix-Based Camera Pipeline](Camera#matrix-based-camera-pipeline).
+
 ## Why RequiredWindowFlags Exists
 
 VOID creates the renderer object **before** it creates the native window.
@@ -209,6 +211,8 @@ Unsupported requests return `false` and a zero handle.
 
 Native handles returned by VOID are **borrowed**. Your renderer must not free, destroy, or take ownership of them.
 
+For the normal game-facing display/window API, see [Window & Displays](Window-and-Displays). Renderer plugins should use `IRendererContext` only for backend integration.
+
 ## Example: Windows Handle
 
 ```csharp
@@ -310,6 +314,8 @@ IGraphicsShaderProgram Default2DShader
 VOID uses this for its normal 2D batching/presentation path when game code has not selected a custom shader.
 
 Your backend must provide an equivalent shader in the representation your API expects.
+
+The built-in 2D path supplies `uViewProjection` as VOID's 4x4 [Matrix](Matrix), plus the texture/use-texture state described by the renderer contract.
 
 ## Shader Languages
 

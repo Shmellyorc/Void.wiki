@@ -3,12 +3,15 @@
 ## Getting Started
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Migrating to 2.0](Migrating-to-2.0)
 - [Philosophy](Philosophy)
 - [Core Systems](Core-Systems)
 - [Game Class](Game-Class)
 
 ## Graphics & Windowing
 - [Rendering](Rendering)
+- [Camera](Camera)
+- [Matrix](Matrix)
 - [Window & Displays](Window-and-Displays)
 - [Custom Renderers](Custom-Renderers)
 - [Atlas Manager](Atlas-Manager)

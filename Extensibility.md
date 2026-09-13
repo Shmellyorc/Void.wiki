@@ -129,9 +129,22 @@ Mount order matters. The first mount containing a requested virtual path wins.
 
 ## Custom Atlas Packer
 
+Custom atlas packers own allocation geometry only. VOID handles pixel uploads and renderer resources.
+
+A packer selected through `SetAtlasPacker` must expose a public `(int width, int height)` constructor:
+
 ```csharp
 public sealed class MyPacker : IAtlasPacker
 {
+    private readonly int _width;
+    private readonly int _height;
+
+    public MyPacker(int width, int height)
+    {
+        _width = width;
+        _height = height;
+    }
+
     public bool TryPack(
         int width,
         int height,
@@ -156,7 +169,7 @@ public sealed class MyPacker : IAtlasPacker
 
     public float Fragmentation => 0f;
     public int UsedSpace => 0;
-    public int TotalSpace => 0;
+    public int TotalSpace => _width * _height;
 }
 ```
 
@@ -166,6 +179,8 @@ Select it:
 GameSettings.Instance
     .SetAtlasPacker(typeof(MyPacker));
 ```
+
+`Fragmentation` is free-space fragmentation, **not** unused percentage. See [Atlas Manager → Creating a Custom Packer](Atlas-Manager#creating-a-custom-packer) for the current contract.
 
 ## Custom Log Sink
 

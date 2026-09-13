@@ -4,6 +4,8 @@ This guide gets a VOID project running with the default renderer.
 
 You do **not** need to configure SDL3, OpenGL, or OpenAL yourself. The `Void.Engine` package handles the built-in runtime stack.
 
+If you are upgrading an existing pre-2.0 project, read [Migrating to 2.0](Migrating-to-2.0) first.
+
 ## Prerequisites
 
 - .NET 10 SDK

@@ -61,9 +61,77 @@ var negated = -a;      // (-10, -20)
 
 ---
 
+## Camera Transform
+
+`Vect2.Transform` converts a logical viewport-space point to world space through a `BaseCamera`:
+
+```csharp
+Vect2 world =
+    viewportPosition.Transform(camera);
+```
+
+Equivalent static form:
+
+```csharp
+Vect2 world =
+    Vect2.Transform(
+        viewportPosition,
+        camera);
+```
+
+This calls `camera.ScreenToWorld(...)`.
+
+See [Camera → Screen and World Conversion](Camera#screen-and-world-conversion).
+
+---
+
+## Equality and Hashing
+
+`Vect2` equality is precision-aware.
+
+Before comparing or hashing components, VOID snaps them using `MathHelper.Epsilon`. `Equals`, `==`, `!=`, and `GetHashCode` therefore use the same quantized semantics.
+
+That consistency matters when vectors are used as dictionary keys or hash-set entries.
+
+---
+
 ## Distance
 
-### Distance
+### Camera Transform
+
+`Vect2.Transform` converts a logical viewport-space point to world space through a `BaseCamera`:
+
+```csharp
+Vect2 world =
+    viewportPosition.Transform(camera);
+```
+
+Equivalent static form:
+
+```csharp
+Vect2 world =
+    Vect2.Transform(
+        viewportPosition,
+        camera);
+```
+
+This calls `camera.ScreenToWorld(...)`.
+
+See [Camera → Screen and World Conversion](Camera#screen-and-world-conversion).
+
+---
+
+## Equality and Hashing
+
+`Vect2` equality is precision-aware.
+
+Before comparing or hashing components, VOID snaps them using `MathHelper.Epsilon`. `Equals`, `==`, `!=`, and `GetHashCode` therefore use the same quantized semantics.
+
+That consistency matters when vectors are used as dictionary keys or hash-set entries.
+
+---
+
+## Distance
 
 Calculates the distance between two vectors.
 

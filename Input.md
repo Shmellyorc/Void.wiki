@@ -2,7 +2,7 @@
 
 VOID provides keyboard, mouse, gamepad, and action-based input.
 
-SDL3 is used internally for platform input, but SDL types are not exposed to normal game code.
+SDL3 is used internally for platform input, but normal game code works with VOID's own input types.
 
 ## Keyboard
 
@@ -29,7 +29,14 @@ KeyboardKey[] pressed = state.GetPressedKeys();
 int count = state.GetPressedKeyCount();
 ```
 
-`KeyboardState` keeps the existing `CapsLock` and `NumLock` properties for compatibility. The current SDL-backed implementation does not yet report lock-state toggles, so do not build gameplay logic around those two values.
+Keyboard snapshots also expose the current lock states:
+
+```csharp
+bool capsLock = state.CapsLock;
+bool numLock = state.NumLock;
+```
+
+Unknown or out-of-range `KeyboardKey` values are treated as up.
 
 ## Mouse
 
@@ -47,31 +54,44 @@ if (mouse.IsButtonReleased(MouseButton.Right))
     CloseMenu();
 ```
 
-Position:
+The supported button names are:
+
+```csharp
+MouseButton.Left
+MouseButton.Right
+MouseButton.Middle
+MouseButton.Extra1
+MouseButton.Extra2
+```
+
+Position and wheel:
 
 ```csharp
 Vect2 position = mouse.Position;
-float x = mouse.X;
-float y = mouse.Y;
-```
-
-Scroll wheel:
-
-```csharp
 int wheel = mouse.ScrollWheel;
 ```
+
+`MouseState.Position` is **window-relative**. Camera conversion methods work in the configured logical viewport, so account for window scaling before passing raw mouse coordinates to a camera when your window and viewport are not 1:1.
+
+See [Camera → Screen and World Conversion](Camera#screen-and-world-conversion) and [Window & Displays → Window Scale Modes](Window-and-Displays#window-scale-modes).
 
 Move the cursor:
 
 ```csharp
+// Global desktop coordinates
 Mouse.SetPosition(100, 200);
+
+// Coordinates relative to a specific game window
+Mouse.SetPosition(100, 200, Game.Instance);
 ```
+
+Repeated mouse reads during the same game-loop frame return the same snapshot unless the cursor is repositioned.
 
 ## Gamepads
 
-Gamepads are handled through VOID's own API with SDL3 controller/gamepad support underneath.
+Gamepads use VOID's public API with SDL3 gamepad support underneath.
 
-Get a state:
+Get the default state:
 
 ```csharp
 var state = Gamepad.GetState();
@@ -116,7 +136,9 @@ var playerOne = Gamepad.GetState(PlayerIndex.One);
 
 ## Input Actions
 
-Actions let game code refer to intent instead of a specific device.
+Actions let gameplay code refer to intent instead of a specific device.
+
+Action names are case-insensitive, and one action can contain keyboard, mouse, and gamepad bindings.
 
 ### Define Actions
 
@@ -149,38 +171,72 @@ InputAction.AddAction(Actions.Jump)
     .AddGamepad(GamepadButton.A);
 ```
 
+Calling `AddAction` again with the same name returns the existing action.
+
 ### Read Actions
+
+The engine updates the action system once per game update. `GetState()` returns that snapshot; querying it does not poll devices again or advance transitions.
 
 ```csharp
 var actions = InputAction.GetState();
 
-if (actions.IsPressed(Actions.Jump))
-    Jump();
+if (actions.IsJustPressed(Actions.Jump))
+    StartJump();
 
-if (actions.IsHeld(Actions.MoveLeft))
+if (actions.IsPressed(Actions.MoveLeft))
     MoveLeft();
 
-if (actions.IsReleased(Actions.Pause))
+if (actions.IsJustReleased(Actions.Pause))
     TogglePause();
+
+if (actions.IsReleased(Actions.Jump))
+{
+    // Jump is currently up.
+}
 ```
 
-Detailed state:
+The helpers mean:
+
+| Query | Meaning |
+|---|---|
+| `IsJustPressed` | Changed from released to pressed on this update |
+| `IsPressed` | Is currently pressed, including the first pressed update |
+| `IsJustReleased` | Changed from pressed to released on this update |
+| `IsReleased` | Is currently released, including the first released update |
+
+Detailed transition state:
 
 ```csharp
 switch (actions.GetState(Actions.Jump))
 {
+    case ActionState.JustPressed:
+        break;
+
     case ActionState.Pressed:
         break;
 
-    case ActionState.Held:
-        break;
-
-    case ActionState.Released:
+    case ActionState.JustReleased:
         break;
 
     case ActionState.Up:
         break;
 }
+```
+
+A missing action, empty name, or default `InputActionState` is treated as released. Transition queries return `false`, `IsPressed` returns `false`, `IsReleased` returns `true`, and `GetState` returns `ActionState.Up`.
+
+### Manage Registered Actions
+
+```csharp
+bool exists = InputAction.HasAction("Jump");
+
+if (InputAction.TryGetAction("Jump", out var jump))
+{
+    // Inspect or add bindings.
+}
+
+InputAction.RemoveAction("Jump");
+InputAction.Clear();
 ```
 
 ## Ignore Input While Unfocused
@@ -192,7 +248,7 @@ GameSettings.Instance
     .SetIgnoreInputWhenUnfocused(true);
 ```
 
-The keyboard backend checks the current VOID window focus state before returning pressed keys.
+When enabled, keyboard keys and mouse buttons are reported as released while the game window is closed or unfocused. Mouse wheel movement is also suppressed.
 
 ---
 

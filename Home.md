@@ -15,6 +15,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 | Create my first VOID game | [Getting Started](Getting-Started) |
 | Understand the game loop | [Game Class](Game-Class) |
 | Draw sprites, text, and primitives | [Rendering](Rendering) |
+| Move, zoom, rotate, or convert camera coordinates | [Camera](Camera) |
 | Configure windows, monitors, and fullscreen | [Window & Displays](Window-and-Displays) |
 | Write or plug in another renderer | [Custom Renderers](Custom-Renderers) |
 | Load textures, sounds, maps, and shaders | [Asset Management](Asset-Management) |
@@ -22,6 +23,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 | Set up input | [Input](Input) |
 | Play and manage audio | [Audio](Audio) |
 | Extend VOID without forking it | [Extensibility](Extensibility) |
+| Upgrade an older VOID project | [Migrating to 2.0](Migrating-to-2.0) |
 
 ---
 
@@ -30,6 +32,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 - Batched sprite, text, and primitive rendering
 - Automatic texture atlasing and incremental defragmentation
 - Renderer-neutral graphics contracts with a pluggable renderer backend
+- Matrix-driven cameras with zoom, rotation, bounds, culling, and coordinate conversion
 - SDL3-backed windowing, displays, keyboard, mouse, and gamepads
 - Built-in Silk.NET OpenGL renderer
 - Silk.NET OpenAL audio with pooled sound instances
@@ -95,10 +98,10 @@ dotnet tool install --global Void.Packer.CLI
 
 | Package | Version |
 |---|---:|
-| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 1.2.1 |
-| [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.0 |
-| [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.0 |
-| [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.0 |
+| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 2.0.0 |
+| [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.1 |
+| [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.1 |
+| [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.1 |
 
 ---
 

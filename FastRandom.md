@@ -1,4 +1,4 @@
-`FastRandom` is a high-performance, thread-safe random number generator using the Xorshift128 algorithm. It is significantly faster than `System.Random` and provides per-thread instances to avoid contention in multi-threaded scenarios.
+`FastRandom` is VOID's Xorshift128 pseudo-random number generator. `FastRandom.Shared` gives each thread its own generator, avoiding synchronization between threads. Explicit instances are useful when you need a deterministic seeded sequence.
 
 ---
 
@@ -7,8 +7,8 @@
 | Feature | Description |
 |---------|-------------|
 | **Algorithm** | Xorshift128 |
-| **Performance** | Significantly faster than `System.Random` |
-| **Thread Safety** | Thread-local instances via `Shared` |
+| **Shared usage** | One generator per thread through `Shared` |
+| **Synchronization** | `Shared` avoids cross-thread contention; explicit instances are not synchronized |
 | **Deterministic** | Seeded instances produce reproducible sequences |
 | **Distribution** | Uniform distribution for all methods |
 
@@ -35,6 +35,33 @@ var random2 = new FastRandom();
 // Use the shared thread-local instance
 var shared = FastRandom.Shared;
 ```
+
+---
+
+## Range Semantics
+
+VOID deliberately uses two range conventions:
+
+| Family | Minimum | Maximum |
+|---|---|---|
+| `Next*` | Inclusive | Exclusive |
+| `Range*` | Inclusive | Inclusive |
+
+Examples:
+
+```csharp
+int a = random.Next(0, 5);     // 0..4
+int b = random.RangeInt(0, 5); // 0..5
+```
+
+Equal integer bounds are valid:
+
+```csharp
+random.Next(5, 5);     // 5
+random.RangeInt(5, 5); // 5
+```
+
+Invalid reversed ranges throw `ArgumentOutOfRangeException`. Single-maximum `Next` overloads reject negative maxima while allowing zero.
 
 ---
 
@@ -177,19 +204,18 @@ int b = random2.Next();  // Same value
 // Useful for testing and procedural generation
 ```
 
-### Thread Safety
+### Thread-Local Shared Usage
 
 ```csharp
-// Each thread gets its own instance automatically
-var random = FastRandom.Shared;  // Thread-local
-
-// No locks required, no contention
 Parallel.For(0, 100, i =>
 {
-    int value = FastRandom.Shared.Next(100);
-    // Process value
+    // Each worker thread gets its own Shared instance.
+    int value =
+        FastRandom.Shared.Next(100);
 });
 ```
+
+Do not share one explicitly created `FastRandom` instance across threads unless your own code synchronizes access.
 
 ---
 

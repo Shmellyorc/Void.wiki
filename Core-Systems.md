@@ -79,7 +79,7 @@ VOID provides:
 
 The built-in backend uses Silk.NET.OpenGL.
 
-See [Rendering](Rendering).
+See [Rendering](Rendering), [Camera](Camera), and [Matrix](Matrix).
 
 ## Assets
 
@@ -147,5 +147,7 @@ These are building blocks for registries, gameplay modules, factories, tools, an
 See [Discoverable System](Discoverable-System) and [Instance Helper](Instance-Helper).
 
 ---
+
+Upgrading an older project? See [Migrating to 2.0](Migrating-to-2.0).
 
 [Back to Home](Home)
