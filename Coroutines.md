@@ -1,7 +1,9 @@
 Coroutines let you write sequential code that happens over time. Instead of using complex state machines or timers, you write code that looks like it's running in order, but can pause and resume.
 
+VOID's coroutine system is built around normal `IEnumerator` routines. You do not inherit from a coroutine base class or implement a custom VOID coroutine interface.
+
 ## Basic Usage
-Define a coroutine as an IEnumerator method:
+Define a coroutine as an `IEnumerator` method:
 
 ```csharp
 IEnumerator MyCoroutine()
@@ -17,6 +19,56 @@ IEnumerator MyCoroutine()
 Run it through the CoroutineManager:
 ```csharp
 CoroutineManager.Instance.Run(MyCoroutine());
+```
+
+The manager is advanced by VOID's game loop using the current `FrameTime`.
+
+## Yield Behavior
+
+The value yielded by an `IEnumerator` controls what happens next:
+
+- `yield return null` resumes on a later coroutine update.
+- `yield return float`, `double`, or `int` waits that many scaled seconds.
+- `yield return IEnumerator` runs that child coroutine to completion before the parent resumes.
+- Other yielded values behave like a normal next-update yield and do not add a timed delay.
+
+Nested children can chain through multiple levels:
+
+```csharp
+IEnumerator Parent()
+{
+    Console.WriteLine("Parent start");
+
+    yield return Child();
+
+    Console.WriteLine("Parent end");
+}
+
+IEnumerator Child()
+{
+    Console.WriteLine("Child start");
+
+    yield return GrandChild();
+
+    Console.WriteLine("Child end");
+}
+
+IEnumerator GrandChild()
+{
+    yield return new WaitForNextFrame();
+}
+```
+
+The execution order is parent to child to grandchild, then back out through child and parent. Child routines belong to the root coroutine and are not counted as separate top-level manager entries.
+
+Stopping a root coroutine stops its active child chain as well. Active routines that implement `IDisposable` are disposed from the deepest child back to the root.
+
+You can also schedule a root coroutine with an initial scaled delay:
+
+```csharp
+CoroutineManager.Instance.Run(
+    2f,
+    MyCoroutine());
 ```
 
 
@@ -244,6 +296,8 @@ Console.WriteLine("Three enemies killed!");
 ```
 
 ## Coroutine Handle
+`CoroutineHandle` is a `readonly struct` that identifies the root `IEnumerator` registered with the manager. It can be copied freely without changing the coroutine's state.
+
 Track and control running coroutines.
 ```csharp
 var handle = CoroutineManager.Instance.Run(MyCoroutine());
@@ -276,6 +330,8 @@ CoroutineManager.Instance.StopAll();
 // Check if a specific coroutine is running
 bool running = CoroutineManager.Instance.IsRunning(handle);
 ```
+
+Starting or stopping coroutines while the manager is advancing its current update is supported. The coroutine manager is intended for the game thread and is not designed for concurrent multi-threaded access.
 
 ## Easing Functions
 Void provides 41 easing types across multiple families:

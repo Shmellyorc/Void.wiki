@@ -65,6 +65,8 @@ Void.Engine.Cameras.Matrix
 
 If old code depended on the previous camera location or an external matrix type for VOID camera work, migrate it to the new camera/matrix path.
 
+Cameras used by a batcher now update automatically from `Begin(...)`. A camera shared by multiple batchers updates only once per rendered frame. Custom time-based cameras should override the protected `OnUpdate(FrameTime)` hook instead of exposing or manually calling a public camera update method.
+
 See [Camera](Camera) and [Matrix](Matrix).
 
 ## Input Action State Names
@@ -219,9 +221,17 @@ See [FastRandom](FastRandom).
 
 ## Frame Timing
 
-`FrameTime.TotalTime` tracks accumulated real frame time (after the engine's maximum-delta clamp) and is not multiplied by `TimeScale`.
+`FrameTime` now owns VOID's frame clock and timing state. Engine update paths receive the complete `FrameTime` context rather than standalone delta values.
 
-In fixed timestep mode, `ElapsedTime` represents the fixed update interval while the accumulator determines how many fixed updates are consumed.
+`FrameTime.TotalTime` tracks accumulated real outer-frame time after the engine's maximum-delta clamp and is not multiplied by `TimeScale`.
+
+In fixed timestep mode, timing is phase-aware:
+
+- `OnUpdate` sees the configured fixed step through `ElapsedTime`, `DeltaTime`, and `UnscaledDeltaTime`.
+- Before rendering, VOID switches those values to the actual elapsed rendered-frame time. `OnDraw` and automatically updated cameras therefore use render timing rather than the fixed simulation interval.
+- The accumulator still determines how many fixed updates are consumed before rendering.
+
+In variable timestep mode, update and rendering both use the actual elapsed frame time.
 
 See [Game Class → FrameTime](Game-Class#frametime).
 

@@ -145,6 +145,8 @@ _batcher.End();
 
 The standard `Camera` supports position, zoom, rotation, world bounds, visible bounds, and screen/world conversion.
 
+When a camera is supplied to `Begin(...)`, the batcher updates it automatically before reading its view-projection matrix. If the same camera is used by multiple batchers during one rendered frame, its time-based update runs only once for that frame. Custom cameras can override the protected `OnUpdate(FrameTime)` hook.
+
 `SpriteBatcher` also uses the supplied camera's conservative `ViewBounds` for coarse destination-rectangle culling.
 
 See [Camera](Camera) for camera behavior and [Matrix](Matrix) for the matrix pipeline behind it.

@@ -70,8 +70,21 @@ BeaconManager.Instance.Publish("PlayerDied");
 BeaconManager.Instance.Publish("PlayerDied", playerPosition, playerHealth, playerName);
 ```
 
+**Publish after a delay**
+```csharp
+var pending = BeaconManager.Instance.PublishDelay(
+    GameBeacons.PlayerDied,
+    2f,
+    playerPosition,
+    playerHealth);
+```
+
+`PublishDelay` uses scaled coroutine time and returns a `CoroutineHandle`, so the pending publish can be cancelled with `pending.Stop()`. The core `BeaconManager.Publish` path remains synchronous.
+
 ## Accessing Data
-Beacons can carry data payloads. Access them by index:
+Beacons can carry data payloads. `BeaconHandle` is a `readonly struct`, and its `Data` property exposes a read-only view of the payload. `Count` reports the number of payload items.
+
+Access payloads by index:
 
 ```csharp
 BeaconManager.Instance.Subscribe("PlayerDied", handle =>
@@ -89,6 +102,20 @@ if (handle.TryGet<Player>(0, out var player))
     // player is valid and can be used safely
 }
 ```
+
+For common positional payloads, extension overloads can read up to five typed values directly:
+
+```csharp
+if (handle.TryGet<Vect2, int, string>(
+    out var position,
+    out var score,
+    out var reason))
+{
+    // all three values matched
+}
+```
+
+Other helpers include `Get<T>()`, `GetOr(...)`, `Has<T>()`, `IsTopic(...)`, `HasData()`, and `IsEmpty()`.
 
 ## Unsubscribing
 Store the handler reference and unsubscribe when no longer needed:
@@ -110,12 +137,13 @@ BeaconManager.Instance.Clear();
 ```
 
 ## Performance
-The Beacon system is designed for performance:
+The Beacon system keeps the publish path small:
 
-- Topics are hashed using FNV-1a for fast lookups
-- Subscribers are stored in a concurrent dictionary
-- Publish is O(1) hash lookup
-- Zero allocations for subscribers (delegates are cached)
+- Topics are hashed using FNV-1a for fast lookups.
+- Topics are stored in a concurrent dictionary.
+- Subscribers for a topic are combined into one multicast `Action<BeaconHandle>`.
+- `Publish` performs the topic lookup and invokes that multicast action directly. It does not manually loop over subscribers.
+- Subscription mutations are synchronized separately, so publishing does not take the subscription lock.
 
 ## When to Use Beacons
 Use beacons for cross-system communication where the sender doesn't need to know who is listening:

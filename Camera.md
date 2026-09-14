@@ -50,6 +50,8 @@ _batcher.End();
 
 The same camera can be used with `PrimitiveBatcher` and render-target drawing.
 
+Passing the camera to `Begin(...)` also triggers its automatic once-per-rendered-frame update before the batcher reads `ViewProjection`.
+
 See [Rendering](Rendering) for normal batcher usage.
 
 ## Position
@@ -68,7 +70,9 @@ camera.Position =
     player.Position + player.Size * 0.5f;
 ```
 
-VOID does not automatically update arbitrary camera instances. If you build a custom camera with time-based behavior, call its `Update(FrameTime)` from the update path that owns it.
+When a camera is passed to a batcher's `Begin(...)`, VOID updates that camera automatically before reading its view-projection matrix.
+
+A camera used by multiple batchers in the same rendered frame still updates only once for that frame. Game code does not manually call a camera update method.
 
 ## Zoom
 
@@ -225,16 +229,18 @@ Whenever derived camera state changes the matrix, call `Invalidate()` so the cac
 
 `BaseCamera` also provides the cached inverse matrix to derived cameras and throws if an operation requires an inverse but the current matrix is not invertible.
 
-Override `Update(FrameTime)` for follow behavior, shake, smoothing, or transitions:
+Override the protected `OnUpdate(FrameTime)` hook for follow behavior, shake, smoothing, or transitions:
 
 ```csharp
-public override void Update(
+protected override void OnUpdate(
     FrameTime frameTime)
 {
     // Update custom camera state.
     // Call Invalidate() if the matrix changed.
 }
 ```
+
+`OnUpdate` is invoked automatically when the camera is first used by a batcher during a rendered frame. In fixed timestep mode, the `FrameTime` seen here is in the render phase, so `DeltaTime` and `ElapsedTime` represent the actual elapsed rendered-frame time rather than the fixed simulation step.
 
 ## Post-Processing
 

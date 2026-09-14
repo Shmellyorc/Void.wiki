@@ -67,7 +67,7 @@ game.Run();
 
 ## FrameTime
 
-`OnUpdate` and `OnDraw` receive the current `FrameTime`.
+`OnUpdate` and `OnDraw` receive the current `FrameTime`. `FrameTime` owns VOID's timing state and keeps the full timing context together instead of passing standalone delta values around the engine.
 
 Use `DeltaTime` for frame-rate-independent gameplay movement:
 
@@ -92,9 +92,15 @@ float alpha =
     frameTime.Alpha;
 ```
 
-`TotalTime` accumulates the engine's clamped real frame time and is not multiplied by `TimeScale`.
+`TotalTime` accumulates the engine's clamped real outer-frame time and is not multiplied by `TimeScale`.
 
-When fixed timestep mode is enabled, `ElapsedTime` represents the fixed update interval and VOID may run more than one update before a draw to consume accumulated time. Rendering still occurs once per presented frame.
+Timing values follow the current engine phase:
+
+- In fixed timestep mode, `OnUpdate` sees the configured fixed interval through `ElapsedTime`, `DeltaTime`, and `UnscaledDeltaTime`.
+- Before rendering, VOID switches `FrameTime` to the actual elapsed time of the current rendered frame. `OnDraw` and automatically updated cameras therefore see real rendered-frame timing.
+- In variable timestep mode, update and rendering both use the actual elapsed frame time.
+
+VOID may run more than one fixed update before a draw when the accumulator needs to catch up. Rendering still occurs once per presented frame.
 
 `Alpha` can be used to interpolate visual state between fixed updates.
 

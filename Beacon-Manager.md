@@ -1,6 +1,6 @@
 The `BeaconManager` is Void's pub/sub system. It lets one system announce that something happened without knowing who's listening, and lets any number of other systems react without knowing who fired.
 
-It's a topic table and a callback list. Nothing else.
+It's a topic table and a multicast `Action<BeaconHandle>` subscriber chain. Publishing performs a topic lookup and invokes that action directly.
 
 ---
 
@@ -59,6 +59,27 @@ private void OnPlayerDied(BeaconHandle handle)
 BeaconManager.Instance.Publish("PlayerDied", playerPosition, playerScore);
 ```
 
+Publishing is synchronous. The subscriber chain runs on the thread that called `Publish`.
+
+### Publish After a Delay
+
+`PublishDelay` is an extension method backed by the coroutine system. It keeps timing out of the core `BeaconManager` and ultimately uses the normal synchronous `Publish` path when the delay expires.
+
+```csharp
+CoroutineHandle pending =
+    BeaconManager.Instance.PublishDelay(
+        GameBeacons.PlayerDied,
+        2f,
+        playerPosition,
+        playerScore);
+```
+
+The delay uses scaled coroutine time, so it follows `FrameTime.TimeScale`. The returned handle can cancel the pending publish:
+
+```csharp
+pending.Stop();
+```
+
 ### Unsubscribe
 
 ```csharp
@@ -113,11 +134,11 @@ Internally an enum topic is converted to its name and hashed the same way a stri
 
 ## The Handle
 
-Subscribers don't receive a raw `object[]`. They receive a `BeaconHandle`, a readonly struct carrying the topic and the payload array, with two accessors.
+Subscribers receive a `BeaconHandle`, a `readonly struct` carrying the topic and a read-only view of the payload. The payload order is the same order used by `Publish`.
 
 ### `Get<TData>(int index)`
 
-Returns the payload at `index` cast to `TData`. Returns `default` if the index is out of range or the type doesn't match. Does not throw.
+Returns the payload at `index` as `TData`. Returns `default` if the index is out of range or the type does not match. Does not throw.
 
 ```csharp
 var position = handle.Get<Vect2>(0);   // Vect2, or default
@@ -131,8 +152,6 @@ Returns `true` and sets `data` if the index is valid and the type matches. Retur
 ```csharp
 if (!handle.TryGet<Vect2>(0, out var position))
     return;
-
-// position is valid here
 ```
 
 ### Properties
@@ -140,9 +159,51 @@ if (!handle.TryGet<Vect2>(0, out var position))
 | Property | Type | Description |
 |---|---|---|
 | `Topic` | `string` | The topic the beacon was published on. |
-| `Data` | `object[]` | The raw payload array. Prefer `Get` / `TryGet`. |
+| `Data` | `ReadOnlySpan<object>` | Read-only view of the payload items. |
+| `Count` | `int` | Number of payload items. |
 
-The type check happens once, at the handle boundary. Your handler never does `(Player)handle.Data[0]`.
+A subscriber can read payload items but cannot replace or reorder them through the handle.
+
+## BeaconHandle Convenience Extensions
+
+For common positional payloads, VOID provides direct typed helpers. These access known indexes directly and do not scan the payload collection.
+
+First payload item:
+
+```csharp
+if (handle.TryGet(out Player player))
+{
+    // player is payload item 0
+}
+```
+
+Multiple payload items can be read in one call, up to five values:
+
+```csharp
+if (handle.TryGet<Vect2, int, string>(
+    out var position,
+    out var score,
+    out var reason))
+{
+    // all three items exist and match
+}
+```
+
+Other helpers include:
+
+```csharp
+Player player = handle.Get<Player>();
+int damage = handle.GetOr(1, 0);
+
+bool hasPlayer = handle.Has<Player>();
+bool hasDamage = handle.Has<int>(1);
+
+bool isPlayerDied = handle.IsTopic(GameBeacons.PlayerDied);
+bool hasData = handle.HasData();
+bool empty = handle.IsEmpty();
+```
+
+`Get<T>()` and `TryGet<T>(out T)` use payload index zero. Indexed access remains available on `BeaconHandle` itself.
 
 ---
 
@@ -256,31 +317,56 @@ Four systems, zero references between them. Remove the HUD and nothing breaks. A
 | `Publish(Enum topic, params object[] data)` | Publish on an enum topic. |
 | `Clear()` | Remove all subscriptions. |
 
-Multiple handlers on the same topic stack. Each `Subscribe` adds one; each `Unsubscribe` removes one. When the last handler for a topic is removed, the topic is dropped.
+Multiple handlers on the same topic are stored as a multicast `Action<BeaconHandle>`. Each `Subscribe` adds one callback and each `Unsubscribe` removes one. Publishing invokes the multicast action directly rather than manually iterating subscribers. When the last handler for a topic is removed, the topic is dropped.
+
+### BeaconManager Extensions
+
+| Member | Description |
+|---|---|
+| `PublishDelay(string topic, float seconds, params object[] data)` | Publish a string topic after a scaled coroutine delay and return a `CoroutineHandle`. |
+| `PublishDelay(Enum topic, float seconds, params object[] data)` | Publish an enum topic after a scaled coroutine delay and return a `CoroutineHandle`. |
 
 ### BeaconHandle
 
 | Member | Description |
 |---|---|
 | `Topic` | The topic string. |
-| `Data` | The raw `object[]` payload. |
+| `Data` | Read-only `ReadOnlySpan<object>` view of the payload. |
+| `Count` | Number of payload items. |
 | `Get<TData>(int index)` | Typed access. Returns `default` on failure. |
 | `TryGet<TData>(int index, out TData data)` | Safe typed access. Returns `bool`. |
+
+### BeaconHandle Extensions
+
+| Member | Description |
+|---|---|
+| `Get<TData>()` | Get payload item zero as `TData`. |
+| `TryGet<T1>(out T1)` | Try to read payload item zero. |
+| `TryGet<T1, ... T5>(...)` | Try to read the first two through five positional payload items. |
+| `GetOr<TData>(fallback)` | Read item zero or return a fallback. |
+| `GetOr<TData>(index, fallback)` | Read an indexed item or return a fallback. |
+| `Has<TData>()` | Test item zero for a type. |
+| `Has<TData>(index)` | Test an indexed item for a type. |
+| `IsTopic(string / Enum)` | Test the handle's topic. |
+| `HasData()` | `true` when one or more payload items exist. |
+| `IsEmpty()` | `true` when the payload is empty. |
 
 ---
 
 ## Thread Safety
 
-`BeaconManager` is thread-safe. It uses a concurrent dictionary internally, and `Subscribe`, `Unsubscribe`, `Publish`, and `Clear` may be called from any thread.
+Core `BeaconManager` operations are safe to call concurrently. Topic storage uses a concurrent dictionary, while `Subscribe`, `Unsubscribe`, and `Clear` synchronize subscription mutations with each other. `Publish` performs a lock-free topic lookup and invokes the multicast action snapshot returned by that lookup.
 
-This matters more than it sounds. Audio callbacks, asset loading, physics jobs, and networking all run on their own threads, and any of them may want to publish an event.
+This matters more than it sounds. Audio callbacks, asset loading, physics jobs, and networking may run on their own threads and may want to publish an event.
 
 ```csharp
 // Safe from any thread
 BeaconManager.Instance.Publish(GameBeacons.AssetLoaded, assetName, handle);
 ```
 
-**Important:** the subscriber's callback runs on the *publishing* thread. If your handler touches UI or anything main-thread-bound, you are responsible for dispatching back to the main thread. Beacon makes the pub/sub part thread-safe; it does not make your handler thread-safe for you.
+**Important:** the subscriber callback runs on the *publishing* thread. If your handler touches UI or anything main-thread-bound, you are responsible for dispatching back to the main thread. Beacon makes the pub/sub operation safe; it does not make your handler thread-safe for you.
+
+`PublishDelay` is different because it schedules work through `CoroutineManager`, which is intended for the game thread.
 
 ---
 
@@ -290,7 +376,7 @@ BeaconManager.Instance.Publish(GameBeacons.AssetLoaded, assetName, handle);
 - **Document the payload order.** Put a comment next to the enum entry, or at the publish site: `PlayerDied: (Vect2 position, int score)`.
 - **Keep payloads small.** One to three items. If you need more, define a struct and publish it as a single payload item.
 - **Never change payload order.** Add new items to the end. If you remove one, remove it from both sides in the same commit.
-- **Prefer `TryGet<T>` in handlers.** `Get<T>` is fine when you're certain, but `TryGet<T>` makes failures visible and cheap to handle.
+- **Prefer `TryGet` in handlers.** Use indexed `TryGet<T>(index, out value)` or the positional extension overloads when reading several payload values.
 
 ---
 
