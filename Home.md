@@ -15,6 +15,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 | Create my first VOID game | [Getting Started](Getting-Started) |
 | Understand the game loop | [Game Class](Game-Class) |
 | Draw sprites, text, and primitives | [Rendering](Rendering) |
+| Compare VOID rendering performance with MonoGame | [Performance Benchmarks](Performance-Benchmarks) |
 | Move, zoom, rotate, or convert camera coordinates | [Camera](Camera) |
 | Configure windows, monitors, and fullscreen | [Window & Displays](Window-and-Displays) |
 | Write or plug in another renderer | [Custom Renderers](Custom-Renderers) |
@@ -66,6 +67,8 @@ Normal game code does **not** need to use SDL or Silk.NET directly.
 The renderer itself is replaceable through VOID's public renderer contracts. A custom backend can be registered with `GameSettings.SetRenderer(...)` without changing the rest of the engine.
 
 See [Rendering](Rendering) for normal game rendering and [Custom Renderers](Custom-Renderers) if you want to build another backend.
+
+For measured 2D rendering results, test methodology, allocation data, and a direct MonoGame comparison, see [Performance Benchmarks](Performance-Benchmarks).
 
 ---
 

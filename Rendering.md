@@ -6,6 +6,8 @@ The built-in graphics backend uses **Silk.NET.OpenGL**. SDL3 owns the native win
 
 If you want to replace the graphics backend itself, see [Custom Renderers](Custom-Renderers).
 
+For reproducible sprite-rendering measurements of the built-in OpenGL path, including a 25,000-sprite comparison with MonoGame, see [Performance Benchmarks](Performance-Benchmarks).
+
 ## Built-in OpenGL Renderer
 
 No renderer setup is required for normal use.

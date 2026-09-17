@@ -10,6 +10,7 @@
 
 ## Graphics & Windowing
 - [Rendering](Rendering)
+- [Performance Benchmarks](Performance-Benchmarks)
 - [Camera](Camera)
 - [Matrix](Matrix)
 - [Window & Displays](Window-and-Displays)

@@ -4,6 +4,8 @@ VOID's renderer is a public extension point.
 
 The built-in backend uses Silk.NET.OpenGL, but it is selected through the same renderer contract available to your own backend.
 
+Measured performance of the built-in OpenGL backend is documented in [Performance Benchmarks](Performance-Benchmarks), including the exact workload and comparison methodology used against MonoGame.
+
 A custom renderer can live in your game project, another assembly, or a separate NuGet package.
 
 > This page is a usage guide, not a full graphics-API tutorial. You still need to implement the GPU work required by Vulkan, Direct3D, OpenGL, or another API.

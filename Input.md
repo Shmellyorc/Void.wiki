@@ -177,6 +177,8 @@ Calling `AddAction` again with the same name returns the existing action.
 
 The engine updates the action system once per game update. `GetState()` returns that snapshot; querying it does not poll devices again or advance transitions.
 
+`InputActionState` remains an immutable snapshot, but VOID reuses the existing snapshot when the logical action state has not changed. This avoids unnecessary per-frame dictionary allocations while preserving `JustPressed`, `Pressed`, `JustReleased`, and `Up` transition behavior. The allocation investigation and before/after measurements are documented in [Performance Benchmarks](Performance-Benchmarks).
+
 ```csharp
 var actions = InputAction.GetState();
 
