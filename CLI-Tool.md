@@ -1,7 +1,7 @@
 Void includes a command-line tool for creating, updating, and managing asset packs. The tool is used during development, not by players.
 
 ## Installation
-The installed command name is `packer`.
+The installed command name is `void-packer`.
 
 Install the CLI tool as a .NET global tool:
 ```bash
@@ -46,7 +46,7 @@ The update operation is fast because it only processes files that have changed. 
 ## Build Command
 Creates a new pack from your content directory.
 ```bash
-packer build -c Content/ -o Packs/ -n GameAssets
+void-packer build -c Content/ -o Packs/ -n GameAssets
 ```
 
 The build command shows live progress with current file, completion count, and time remaining for large operations.
@@ -81,7 +81,7 @@ Include patterns use glob matching:
 **Exclude Patterns**
 Exclude patterns work the same way but remove files from the include list:
 ```bash
-packer build -c Content/ -o Packs/ -e "**/*.ase*, **/Fonts/FontDialog.png"
+void-packer build -c Content/ -o Packs/ -e "**/*.ase*, **/Fonts/FontDialog.png"
 ```
 
 **Chunk Size**
@@ -99,7 +99,7 @@ Small packs (smaller than the chunk size) automatically use solid encryption reg
 ## Update Command
 Updates an existing pack by adding or removing files. Fast incremental updates take seconds, not minutes.
 ```bash
-packer update --pack GameAssets.pack --add Content/newfile.png --remove old/texture.png
+void-packer update --pack GameAssets.pack --add Content/newfile.png --remove old/texture.png
 ```
 
 **Options**
@@ -116,7 +116,7 @@ The key is auto-detected if a .key file exists with the same name as the pack.
 ## Extract Command
 Extracts all files from a pack.
 ```bash
-packer extract --pack GameAssets.pack --output Extracted/
+void-packer extract --pack GameAssets.pack --output Extracted/
 ```
 
 The extract command shows live progress with current file, completion count, and total size extracted.
@@ -133,7 +133,7 @@ The key is auto-detected if a .key file exists with the same name as the pack.
 ## Verify Command
 Verifies the integrity of a pack by checking CRC32 checksums for every file.
 ```bash
-packer verify --pack GameAssets.pack
+void-packer verify --pack GameAssets.pack
 ```
 
 **Options**
@@ -147,7 +147,7 @@ Verification reads the header, decrypts it, then for each file, reads the data, 
 ## List Command
 Lists all files in a pack.
 ```bash
-packer list --pack GameAssets.pack --detailed
+void-packer list --pack GameAssets.pack --detailed
 ```
 
 **Options**

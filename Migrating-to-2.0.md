@@ -187,13 +187,13 @@ See [Asset Management → Mount System](Asset-Management#mount-system).
 The installed .NET tool command is:
 
 ```bash
-packer
+void-packer
 ```
 
 For example:
 
 ```bash
-packer build -c Content/ -o Packs/
+void-packer build -c Content/ -o Packs/
 ```
 
 See [CLI Tool](CLI-Tool).
