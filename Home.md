@@ -31,6 +31,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 ## What VOID Includes
 
 - Batched sprite, text, and primitive rendering
+- Renderer-neutral scissor clipping for batched drawing
 - Automatic texture atlasing and incremental defragmentation
 - Renderer-neutral graphics contracts with a pluggable renderer backend
 - Matrix-driven cameras with zoom, rotation, bounds, culling, and coordinate conversion
@@ -101,7 +102,7 @@ dotnet tool install --global Void.Packer.CLI
 
 | Package | Version |
 |---|---:|
-| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 2.1.0 |
+| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 2.1.1 |
 | [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.1 |
 | [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.1 |
 | [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.1 |

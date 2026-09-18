@@ -70,6 +70,7 @@ VOID provides:
 
 - `SpriteBatcher`
 - `PrimitiveBatcher`
+- renderer-neutral scissor clipping
 - texture atlasing
 - render targets
 - custom shaders

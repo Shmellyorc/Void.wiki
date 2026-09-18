@@ -128,6 +128,43 @@ protected override void OnDraw(FrameTime frameTime)
 }
 ```
 
+## Scissor Clipping
+
+`SpriteBatcher` and `PrimitiveBatcher` inherit renderer-neutral scissor clipping from `BaseBatcher`. Use it when drawing should be restricted to a rectangular region, such as a scrollable UI panel, inventory window, minimap, or editor view.
+
+```csharp
+_batcher.Begin();
+
+_batcher.SetScissor(new Rect2(100, 80, 320, 180));
+
+_batcher.Draw(texture, new Vect2(80, 80), Color.White);
+_batcher.Draw(texture, new Vect2(180, 120), Color.White);
+
+_batcher.ClearScissor();
+
+_batcher.Draw(texture, new Vect2(500, 120), Color.White);
+
+_batcher.End();
+```
+
+The scissor rectangle uses VOID's logical viewport coordinates with a top-left origin. VOID converts it to the active render target's pixel size before submitting the draw, so the same logical rectangle works with supersampling and custom render targets.
+
+Changing or clearing the scissor while a batch already has queued geometry flushes that geometry first. Earlier draws therefore keep the clip state they were submitted with, while later draws use the new state.
+
+If one clip should apply to the whole batch, it may also be selected before `Begin()`:
+
+```csharp
+_batcher.SetScissor(new Rect2(40, 40, 640, 360));
+
+_batcher.Begin();
+_batcher.Draw(texture, position, Color.White);
+_batcher.End();
+```
+
+`End()` performs its final flush and then clears the scissor automatically, so clipping does not leak into the next batch. `ClearScissor()` is only required when you want to return to unclipped drawing before the current batch ends.
+
+Custom renderer backends receive the resolved clip through `RenderCommand.ScissorRectangle`. See [Custom Renderers → Scissor Clipping](Custom-Renderers#scissor-clipping).
+
 ## Cameras
 
 Pass a `BaseCamera` to `Begin` when a batch should render in world space:

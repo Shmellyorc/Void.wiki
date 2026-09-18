@@ -305,6 +305,31 @@ VOID deliberately keeps API-specific GPU objects behind the public interfaces.
 
 For example, an OpenGL texture object can remain an internal backend class while game code only sees VOID's `Texture` asset and renderer-neutral `IGraphicsTexture`.
 
+## Scissor Clipping
+
+Scissor clipping is part of VOID's renderer-neutral draw contract. Game code selects a logical clip through `BaseBatcher.SetScissor(Rect2)`, and VOID converts that rectangle to the active render target's pixel size before it reaches the graphics backend.
+
+The resolved value is carried by:
+
+```csharp
+RenderCommand.ScissorRectangle
+```
+
+A backend should interpret the value as follows:
+
+- `null` means scissor clipping is disabled for the draw.
+- A non-null rectangle is expressed in active render-target pixels.
+- The rectangle uses VOID's top-left origin convention.
+- Clamp the rectangle to the active render target before passing it to the native graphics API.
+- If the native API uses a different origin, convert the coordinates in the backend. OpenGL, for example, requires a Y-axis conversion because its scissor origin is bottom-left.
+- A full render-target clear should not accidentally remain restricted by stale scissor state.
+
+Backends may cache the current scissor enable state and rectangle to avoid redundant native API calls.
+
+The built-in OpenGL renderer enables or disables `GL_SCISSOR_TEST` as required, caches the last submitted box, clamps it to the current target, and converts the Y coordinate before calling the OpenGL scissor function.
+
+See [Rendering → Scissor Clipping](Rendering#scissor-clipping) for the game-facing API.
+
 ## Default 2D Shader
 
 Your renderer supplies:
