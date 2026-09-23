@@ -114,6 +114,26 @@ Use coroutines for waits, sequencing, conditions, and tweens without turning eve
 
 See [Coroutines](Coroutines).
 
+## State Machine
+
+`StateMachine` provides coroutine-backed finite state machines for gameplay modes, AI, menus, interactions, and other logic that is easier to express as named states.
+
+It supports:
+
+- fluent state registration
+- transitions by yielding another state name
+- direct child `IEnumerator` routines
+- current and previous state tracking
+- state history and `GoBack()`
+- restart and forced re-entry
+- pause/resume
+- enter, exit, and changed callbacks
+- access to the latest `FrameTime`
+
+Only the active state is advanced. Inactive states are not polled or updated.
+
+See [State Machine](State-Machine). For general waits, sequencing, tweens, and reusable routines, see [Coroutines](Coroutines).
+
 ## Saving
 
 VOID provides typed save/load helpers with encryption and manifest verification.

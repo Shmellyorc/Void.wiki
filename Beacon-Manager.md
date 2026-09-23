@@ -53,6 +53,65 @@ private void OnPlayerDied(BeaconHandle handle)
 }
 ```
 
+### Timed Subscriptions
+
+A subscription can be active for a limited lifetime:
+
+```csharp
+BeaconManager.Instance.Subscribe(
+    GameBeacons.PlayerHit,
+    OnPlayerHit,
+    5f);
+```
+
+The handler is active immediately and may run any number of times during those five seconds. After the lifetime expires, it will not run again.
+
+Timed subscriptions use `Game.Instance.FrameTime.TotalTime`, so the lifetime is measured against VOID's accumulated game-loop time rather than `TimeScale`. Expiration is lazy: Beacon does not add a per-frame update. Cleanup happens only when that topic is published, subscribed to, or unsubscribed from.
+
+The `TimeSpan` extension provides the same behavior:
+
+```csharp
+BeaconManager.Instance.Subscribe(
+    GameBeacons.PlayerHit,
+    OnPlayerHit,
+    TimeSpan.FromSeconds(5));
+```
+
+A timed subscription can still be manually removed with the original callback:
+
+```csharp
+BeaconManager.Instance.Unsubscribe(
+    GameBeacons.PlayerHit,
+    OnPlayerHit);
+```
+
+See [BeaconManager Extensions](Beacon-Manager-Extensions) for the `TimeSpan` overloads.
+
+### Subscribe Once
+
+Use `SubscribeOnce` when a listener only needs the first matching publish:
+
+```csharp
+BeaconManager.Instance.SubscribeOnce(
+    GameBeacons.LevelLoaded,
+    OnLevelLoaded);
+```
+
+The one-shot wrapper removes itself before invoking the real handler.
+
+It can also have a maximum lifetime:
+
+```csharp
+BeaconManager.Instance.SubscribeOnce(
+    GameBeacons.LevelLoaded,
+    OnLevelLoaded,
+    5f);
+```
+
+If the topic is published in time, the callback runs once. If the lifetime expires first, the subscription is removed without invoking it.
+
+See [BeaconManager Extensions](Beacon-Manager-Extensions) for float and `TimeSpan` one-shot overloads.
+
 ### Publish
 
 ```csharp
@@ -205,6 +264,8 @@ bool empty = handle.IsEmpty();
 
 `Get<T>()` and `TryGet<T>(out T)` use payload index zero. Indexed access remains available on `BeaconHandle` itself.
 
+See [BeaconHandle Extensions](Beacon-Handle-Extensions) for the complete helper set and examples.
+
 ---
 
 ## Full Example
@@ -308,9 +369,11 @@ Four systems, zero references between them. Remove the HUD and nothing breaks. A
 | Member | Description |
 |---|---|
 | `Instance` | The singleton instance. |
-| `Count` | The number of subscribed topics. |
+| `Count` | The number of currently tracked topics. Expired timed-only topics are removed when lazy cleanup next touches them. |
 | `Subscribe(string topic, Action<BeaconHandle> handle)` | Subscribe to a string topic. |
 | `Subscribe(Enum topic, Action<BeaconHandle> handle)` | Subscribe to an enum topic. |
+| `Subscribe(string topic, Action<BeaconHandle> handle, float lifetime)` | Subscribe to a string topic for a lifetime in seconds. |
+| `Subscribe(Enum topic, Action<BeaconHandle> handle, float lifetime)` | Subscribe to an enum topic for a lifetime in seconds. |
 | `Unsubscribe(string topic, Action<BeaconHandle> handle)` | Remove a string-topic subscription. Returns `true` if removed. |
 | `Unsubscribe(Enum topic, Action<BeaconHandle> handle)` | Remove an enum-topic subscription. |
 | `Publish(string topic, params object[] data)` | Publish on a string topic. |
@@ -323,8 +386,13 @@ Multiple handlers on the same topic are stored as a multicast `Action<BeaconHand
 
 | Member | Description |
 |---|---|
-| `PublishDelay(string topic, float seconds, params object[] data)` | Publish a string topic after a scaled coroutine delay and return a `CoroutineHandle`. |
-| `PublishDelay(Enum topic, float seconds, params object[] data)` | Publish an enum topic after a scaled coroutine delay and return a `CoroutineHandle`. |
+| `Subscribe(string / Enum, Action<BeaconHandle>, TimeSpan lifetime)` | Subscribe for a `TimeSpan` lifetime. |
+| `SubscribeOnce(string / Enum, Action<BeaconHandle>)` | Subscribe until the first matching publish. |
+| `SubscribeOnce(string / Enum, Action<BeaconHandle>, float lifetime)` | One-shot subscription with a maximum lifetime in seconds. |
+| `SubscribeOnce(string / Enum, Action<BeaconHandle>, TimeSpan lifetime)` | One-shot subscription with a `TimeSpan` maximum lifetime. |
+| `PublishDelay(string / Enum, float seconds, params object[] data)` | Publish after a scaled coroutine delay and return a `CoroutineHandle`. |
+
+See [BeaconManager Extensions](Beacon-Manager-Extensions) for timing behavior and examples.
 
 ### BeaconHandle
 
@@ -351,11 +419,36 @@ Multiple handlers on the same topic are stored as a multicast `Action<BeaconHand
 | `HasData()` | `true` when one or more payload items exist. |
 | `IsEmpty()` | `true` when the payload is empty. |
 
+See [BeaconHandle Extensions](Beacon-Handle-Extensions) for focused documentation and examples.
+
+---
+
+## Performance
+
+The normal Beacon publish path remains intentionally small:
+
+- topic strings are converted to cached 64-bit hashes
+- topic storage remains a `ConcurrentDictionary`
+- subscribers for each topic remain one multicast delegate chain
+- `Publish` performs one topic lookup and invokes that multicast delegate directly
+- Beacon does not manually loop over permanent subscribers
+- normal publishing does not take the subscription mutation lock
+
+Timed subscriptions add sidecar expiration metadata only for timed listeners. They do not change the dictionary value used for dispatch.
+
+Expiration cleanup is lazy and scoped to one topic. VOID does not scan every timed subscription every frame, and there is no `BeaconManager.Update()` call to add to the game loop.
+
+One-shot subscriptions use wrapper callbacks and remove themselves before the real callback is invoked.
+
+See [BeaconManager Extensions](Beacon-Manager-Extensions) for timed and one-shot lifetime behavior.
+
 ---
 
 ## Thread Safety
 
-Core `BeaconManager` operations are safe to call concurrently. Topic storage uses a concurrent dictionary, while `Subscribe`, `Unsubscribe`, and `Clear` synchronize subscription mutations with each other. `Publish` performs a lock-free topic lookup and invokes the multicast action snapshot returned by that lookup.
+Core `BeaconManager` operations are safe to call concurrently. Topic storage uses a concurrent dictionary, while subscription mutations synchronize with each other. Normal `Publish` performs a lock-free topic lookup and invokes the multicast action snapshot returned by that lookup.
+
+Timed subscriptions keep their expiration metadata beside the normal multicast topic storage. When an expired timed wrapper is encountered, cleanup synchronizes only long enough to remove expired entries for that topic. There is no global timed-subscription scan and no per-frame Beacon update.
 
 This matters more than it sounds. Audio callbacks, asset loading, physics jobs, and networking may run on their own threads and may want to publish an event.
 
@@ -377,6 +470,7 @@ BeaconManager.Instance.Publish(GameBeacons.AssetLoaded, assetName, handle);
 - **Keep payloads small.** One to three items. If you need more, define a struct and publish it as a single payload item.
 - **Never change payload order.** Add new items to the end. If you remove one, remove it from both sides in the same commit.
 - **Prefer `TryGet` in handlers.** Use indexed `TryGet<T>(index, out value)` or the positional extension overloads when reading several payload values.
+- **Match the subscription lifetime to the behavior.** Use permanent `Subscribe` for long-lived owners, timed `Subscribe` for temporary listeners, and `SubscribeOnce` when only the first matching publish matters.
 
 ---
 
@@ -415,7 +509,10 @@ If you need any of these, build them on top of Beacon. The manager does not prev
 
 ## See Also
 
-- [Extensibility](Extensibility)
-- [Discoverable System](Discoverable-System)
+- [Beacon Event System](Beacon-Event-System)
+- [BeaconManager Extensions](Beacon-Manager-Extensions)
+- [BeaconHandle Extensions](Beacon-Handle-Extensions)
 - [Coroutines](Coroutines)
 - [Game Class](Game-Class)
+- [Extensibility](Extensibility)
+- [Discoverable System](Discoverable-System)

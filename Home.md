@@ -22,6 +22,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 | Load textures, sounds, maps, and shaders | [Asset Management](Asset-Management) |
 | Package assets | [Asset Packer](Asset-Packer) |
 | Set up input | [Input](Input) |
+| Build gameplay state logic | [State Machine](State-Machine) |
 | Play and manage audio | [Audio](Audio) |
 | Extend VOID without forking it | [Extensibility](Extensibility) |
 | Upgrade an older VOID project | [Migrating to 2.0](Migrating-to-2.0) |
@@ -42,6 +43,7 @@ VOID gives you the foundation, exposes the pieces, and stays out of your way.
 - Encrypted/compressed asset packs and packing CLI
 - Save/load system
 - Coroutines, tweens, waits, and sequencing
+- Coroutine-based finite state machines with transitions, history, pause/resume, and lifecycle callbacks
 - A*, Dijkstra, BFS, and flow-field pathfinding
 - Async logging with extensible sinks
 - LDtk map support
@@ -102,7 +104,7 @@ dotnet tool install --global Void.Packer.CLI
 
 | Package | Version |
 |---|---:|
-| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 2.1.1 |
+| [Void.Engine](https://www.nuget.org/packages/Void.Engine) | 2.2.0 |
 | [Void.Packer](https://www.nuget.org/packages/Void.Packer) | 1.0.1 |
 | [Void.Packer.CLI](https://www.nuget.org/packages/Void.Packer.CLI) | 1.0.1 |
 | [Void.Templates](https://www.nuget.org/packages/Void.Templates) | 1.0.1 |

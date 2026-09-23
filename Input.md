@@ -138,7 +138,11 @@ var playerOne = Gamepad.GetState(PlayerIndex.One);
 
 Actions let gameplay code refer to intent instead of a specific device.
 
-Action names are case-insensitive, and one action can contain keyboard, mouse, and gamepad bindings.
+Action names are case-sensitive, and one action can contain keyboard, mouse, and gamepad bindings.
+
+Internally, action names are converted to cached 64-bit identifiers with `HashHelper.Cache64`. The action registry and retained action-state snapshots use those numeric identifiers instead of string dictionary keys. The public API still accepts strings and enums, with enums recommended for most games.
+
+See [HashHelper](HashHelper) for the cached identifier system.
 
 ### Define Actions
 
@@ -177,7 +181,9 @@ Calling `AddAction` again with the same name returns the existing action.
 
 The engine updates the action system once per game update. `GetState()` returns that snapshot; querying it does not poll devices again or advance transitions.
 
-`InputActionState` remains an immutable snapshot, but VOID reuses the existing snapshot when the logical action state has not changed. This avoids unnecessary per-frame dictionary allocations while preserving `JustPressed`, `Pressed`, `JustReleased`, and `Up` transition behavior. The allocation investigation and before/after measurements are documented in [Performance Benchmarks](Performance-Benchmarks).
+`InputActionState` remains an immutable snapshot, but VOID reuses the existing snapshot when the logical action state has not changed. Snapshot dictionaries use cached `ulong` action identifiers rather than string keys, reducing repeated string-key lookup and comparison work while preserving `JustPressed`, `Pressed`, `JustReleased`, and `Up` transition behavior.
+
+The allocation investigation and before/after measurements are documented in [Performance Benchmarks](Performance-Benchmarks).
 
 ```csharp
 var actions = InputAction.GetState();

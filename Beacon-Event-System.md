@@ -60,6 +60,36 @@ BeaconManager.Instance.Subscribe(GameBeacons.PlayerDied, handle =>
 });
 ```
 
+**Timed subscription**
+```csharp
+BeaconManager.Instance.Subscribe(
+    GameBeacons.PlayerDied,
+    OnPlayerDied,
+    5f);
+```
+
+The handler is active immediately and may run multiple times during those five seconds. Timed subscriptions use `Game.Instance.FrameTime.TotalTime` and clean themselves up lazily when the topic is next touched.
+
+**Subscribe once**
+```csharp
+BeaconManager.Instance.SubscribeOnce(
+    GameBeacons.PlayerDied,
+    OnPlayerDied);
+```
+
+`SubscribeOnce` automatically removes itself before invoking the real handler, so it runs at most once.
+
+A one-shot subscription can also expire if the event never arrives:
+
+```csharp
+BeaconManager.Instance.SubscribeOnce(
+    GameBeacons.PlayerDied,
+    OnPlayerDied,
+    TimeSpan.FromSeconds(5));
+```
+
+See [BeaconManager Extensions](Beacon-Manager-Extensions) for `TimeSpan`, one-shot, timed one-shot, and delayed-publish helpers.
+
 **Publish a beacon**
 ```csharp
 BeaconManager.Instance.Publish("PlayerDied");
@@ -117,8 +147,12 @@ if (handle.TryGet<Vect2, int, string>(
 
 Other helpers include `Get<T>()`, `GetOr(...)`, `Has<T>()`, `IsTopic(...)`, `HasData()`, and `IsEmpty()`.
 
+See [BeaconHandle Extensions](Beacon-Handle-Extensions) for the full typed payload helper set.
+
 ## Unsubscribing
-Store the handler reference and unsubscribe when no longer needed:
+
+Permanent subscriptions stay active until they are removed. Store the handler reference and unsubscribe when no longer needed:
+
 ```csharp
 Action<BeaconHandle> handler = handle =>
 {
@@ -143,7 +177,10 @@ The Beacon system keeps the publish path small:
 - Topics are stored in a concurrent dictionary.
 - Subscribers for a topic are combined into one multicast `Action<BeaconHandle>`.
 - `Publish` performs the topic lookup and invokes that multicast action directly. It does not manually loop over subscribers.
-- Subscription mutations are synchronized separately, so publishing does not take the subscription lock.
+- Subscription mutations are synchronized separately, so normal publishing does not take the subscription lock.
+- Timed subscriptions use absolute `FrameTime.TotalTime` values instead of a per-frame Beacon update.
+- Expired timed subscriptions are cleaned up only for the topic being touched.
+- One-shot subscriptions self-remove before invoking the real callback.
 
 ## When to Use Beacons
 Use beacons for cross-system communication where the sender doesn't need to know who is listening:
@@ -173,8 +210,10 @@ BeaconManager.Instance.Publish(GameBeacons.PlayerDied);
 
 Enums are type-safe and prevent typos. They are recommended for most use cases.
 
-## Unsubscribe on Object Destruction
-Always unsubscribe when an object is destroyed to prevent memory leaks:
+## Subscription Lifetime
+
+Permanent subscriptions should be removed when their owner is destroyed:
+
 ```csharp
 public class MySystem : IDisposable
 {
@@ -194,6 +233,17 @@ public class MySystem : IDisposable
     }
 }
 ```
+
+For temporary listeners, timed subscriptions and `SubscribeOnce` can remove themselves automatically when that lifetime matches the gameplay behavior.
+
+---
+
+## See Also
+
+- [Beacon Manager](Beacon-Manager)
+- [BeaconManager Extensions](Beacon-Manager-Extensions)
+- [BeaconHandle Extensions](Beacon-Handle-Extensions)
+- [Coroutines](Coroutines)
 
 ---
 

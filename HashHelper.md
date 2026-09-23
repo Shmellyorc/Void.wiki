@@ -30,17 +30,19 @@ FNV-1a is a non-cryptographic hash algorithm designed for speed. It produces hig
 
 ## Why HashHelper Is Used Throughout The Engine
 
-The engine relies on HashHelper as a core performance optimization. Comparing strings directly is slow and allocates memory. Instead, the engine compares precomputed hash values, which makes dictionary lookups, cache accesses, and identifier matching significantly faster.
+The engine relies on HashHelper as a core performance optimization. Repeated string hashing and comparison add work to hot lookup paths. VOID can cache a numeric identifier once and then use that value for dictionary lookups, cache accesses, and identifier matching.
 
 The 32-bit variant is used for internal system identifiers where speed is critical and collision probability is acceptable. When you load an LDtk map, the engine needs to quickly find levels by name, layers by ID, and tilesets by name. LDtk settings use hashes to look up field values without string comparisons. Spritesheet entries are stored by hash so sprite bounds, patches, and pivots can be retrieved instantly. JsonHelper uses hashes when parsing LDtk field instances to look up settings by identifier. All of these lookups happen frequently during asset loading and runtime access, so the performance gain from hashing is substantial.
 
-The 64-bit variant is used for global identifiers where collision probability must be extremely low. AssetManager uses hashes to look up assets in the cache by path. LDtkMap uses hashes for entity IDs since these identifiers are unique across the entire project. BeaconManager uses hashes for topic names in the pub/sub system so events can be routed quickly. Game and GameSettings use hashes for version verification during build validation. ContentTypeWriterReader uses hashes for save file version verification to prevent loading saves from incompatible game versions.
+The 64-bit variant is used for global identifiers where collision probability must be extremely low. AssetManager uses hashes to look up assets in the cache by path. LDtkMap uses hashes for entity IDs since these identifiers are unique across the entire project. BeaconManager uses hashes for topic names in the pub/sub system so events can be routed quickly. InputAction converts action names and enum values into cached 64-bit IDs for its action registry and action-state snapshots. Game and GameSettings use hashes for version verification during build validation. ContentTypeWriterReader uses hashes for save file version verification to prevent loading saves from incompatible game versions.
+
+See [Input](Input#input-actions) for action lookup behavior and [Beacon Manager](Beacon-Manager#topics) for hashed Beacon topics.
 
 ---
 
 ## Performance
 
-HashHelper is optimized for minimal GC pressure. Small strings are processed on the stack with no heap allocation. Large strings use ArrayPool to rent and return buffers, reducing GC overhead. The caching system only allocates on first access; subsequent calls return the cached value with no allocation.
+HashHelper keeps the underlying FNV work allocation-conscious. Small strings are encoded into stack storage, while larger strings rent temporary buffers from `ArrayPool`. Cached calls reuse the previously computed hash value instead of recomputing the FNV hash for the same string.
 
 ---
 
@@ -54,7 +56,7 @@ HashHelper is fully thread-safe. All caching operations use concurrent collectio
 
 ### Cache32
 
-Gets a cached 32-bit hash for the specified input. The result is cached after the first computation, making subsequent calls extremely fast.
+Gets a cached 32-bit hash for the specified input. The hash is computed once for a new string key and reused on later lookups.
 
 ```csharp
 uint hash = HashHelper.Cache32("Hello World");
@@ -63,7 +65,7 @@ uint enumHash = HashHelper.Cache32(MyEnum.Value);
 
 ### Cache64
 
-Gets a cached 64-bit hash for the specified input. The result is cached after the first computation, making subsequent calls extremely fast.
+Gets a cached 64-bit hash for the specified input. The hash is computed once for a new string key and reused on later lookups.
 
 ```csharp
 ulong hash = HashHelper.Cache64("Hello World");

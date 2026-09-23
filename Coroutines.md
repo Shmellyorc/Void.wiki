@@ -333,6 +333,18 @@ bool running = CoroutineManager.Instance.IsRunning(handle);
 
 Starting or stopping coroutines while the manager is advancing its current update is supported. The coroutine manager is intended for the game thread and is not designed for concurrent multi-threaded access.
 
+## State Machines and Coroutines
+
+VOID's [State Machine](State-Machine) uses `IEnumerator` states too, but it solves a different problem.
+
+Use `CoroutineManager` for reusable waits, sequences, tweens, concurrent routines, and long-running asynchronous-style game logic. Use `StateMachine` when the logic is naturally organized around named states with transitions, history, pause/resume, and enter/exit callbacks.
+
+A state can directly yield an `IEnumerator` such as `WaitForSeconds`, and the state machine advances that child until it completes. The child is advanced directly rather than being registered with `CoroutineManager`.
+
+For deeper coroutine composition, reusable sequencing helpers, or globally managed coroutine handles, use the normal coroutine system.
+
+See [State Machine](State-Machine) for state transitions and lifecycle behavior.
+
 ## Easing Functions
 Void provides 41 easing types across multiple families:
 

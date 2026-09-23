@@ -30,6 +30,7 @@
 
 ## Game Systems
 - [Coroutines](Coroutines)
+- [State Machine](State-Machine)
 - [Save System](Save-System)
 - [Pathfinding](Pathfinding)
 - [Logging](Logging)
@@ -69,6 +70,8 @@
 - [TextHelper](TextHelper)
 
 ## Extensions
+- [BeaconManager Extensions](Beacon-Manager-Extensions)
+- [BeaconHandle Extensions](Beacon-Handle-Extensions)
 - [Enum Extensions](Enum-Extensions)
 - [String Extensions](String-Extensions)
 - [Int Extensions](Int-Extensions)
